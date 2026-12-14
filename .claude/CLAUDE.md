@@ -121,8 +121,9 @@ belongs in the target project's own `CLAUDE.md`, not here.
   then `test_install.sh` (the real CLI installing this checkout into
   throwaway HOMEs, plus `rules-link.sh` cases) and
   `test_tasks_context.sh` (sample `TODO_TASKS.md` files) and
-  `test_mcp.sh` (the `mcp/` scripts against fake `gh` and `docker`),
-  then `check_token_budget.sh`: fails when `claude plugin details`
+  `test_mcp.sh` (the `mcp/` scripts against fake `gh`, `docker`,
+  `npx` and `uvx`) and `test_usage_report.py` (the usage-report script
+  against made-up session logs with known costs), then `check_token_budget.sh`: fails when `claude plugin details`
   reports an always-on cost (mostly skill descriptions, paid by every
   session in every project) over `DSG_TOKEN_BUDGET` (default 2000). Keep
   descriptions tight; raise the budget only deliberately, in the PR that
@@ -144,8 +145,11 @@ belongs in the target project's own `CLAUDE.md`, not here.
   etc.) get autolabeled correctly regardless of branch name; see the
   `commit` skill for drafting those. Since Release Drafter v7 the
   autolabeler is a separate `release-drafter/autolabeler` action, run as
-  its own job on `pull_request_target` (including `edited`, so a retitle
-  relabels); the drafter job only runs on push to `main`. Keep the
+  its own job on `pull_request` (including `edited`, so a retitle
+  relabels), skipping fork PRs; the drafter job only runs on push to
+  `main`. Not `pull_request_target`: GitHub blocks it on public repos by
+  default, which shows only as a `startup_failure` (the reason is an
+  annotation on the run page). Keep the
   `title:` autolabeler rules — PRs here come from `dev`, so `branch:`
   rules alone never match.
 - Releases follow the same flow as the other devsetgo projects, with no

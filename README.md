@@ -377,7 +377,7 @@ when the folder name is over that variable's 64-character limit).
 Optionally migrates data out of the current container first, and ends
 with an acceptance checklist.
 
-### Libraries and connectors
+### Libraries, connectors and usage
 
 **[devsetgo-libs](skills/devsetgo-libs/SKILL.md)** — version-checked
 guidance for DevSetGo's own libraries: pydantic-schemaforms, devsetgo_lib
@@ -396,6 +396,15 @@ the vendor's docs, and lists at most five with the reason, cost, auth,
 and the exact `claude mcp add` command. It runs as a forked sub-agent on
 `sonnet`, so its scanning stays out of your session, and nothing is
 installed without your yes.
+
+**[usage-report](skills/usage-report/SKILL.md)** — shows where Claude
+Code's tokens go on this machine, from its own session logs: estimated
+API-equivalent cost by project, model, session, sub-agent and forked
+skill, cost by token type (cache reads, cache writes, output), and
+Claude Code's own recorded total as a cross-check. It ends with the few
+changes that would save the most. A bundled script does the counting,
+so the logs never enter your session, and nothing is sent anywhere.
+Prices live in `references/prices.json`, with their source and date.
 
 ### Commit & release authoring
 

@@ -58,7 +58,7 @@ summary of the problem, and a concrete suggested fix. Group by
 sub-category if that helps readability; don't invent severity tiers
 beyond what's needed to order the list.
 
-## Delegated (called from another skill, e.g. an orchestrator like `dsg-pr-check`)
+## Delegated (called from another skill, e.g. an orchestrator like `pr-check`)
 
 Return findings as data for the caller to fold into its own task list,
 not as a formatted standalone report. Each finding needs:
@@ -67,9 +67,9 @@ not as a formatted standalone report. Each finding needs:
 - one-sentence summary of the problem
 - concrete suggested fix
 - the category label the caller's own checklist uses for this check (e.g.
-  `dsg-pr-check`'s "Test coverage gaps")
-- any classification the check defines, such as `dsg-api-check`'s
-  `BREAKING`/`NON-BREAKING` or `dsg-dep-check`'s vulnerability severity.
+  `pr-check`'s "Test coverage gaps")
+- any classification the check defines, such as `api-check`'s
+  `BREAKING`/`NON-BREAKING` or `dep-check`'s vulnerability severity.
   The caller uses it to set severity.
 
 Don't print a `PASS`/`FAIL`/`N/A` verdict yourself — the caller owns that

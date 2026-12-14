@@ -15,7 +15,7 @@ it's a local working file, not something meant to be committed.
 ## Structure
 
 Group items under category headings — the same category names the
-calling skill's own checklist uses (e.g. `dsg-pr-check`'s "Test coverage
+calling skill's own checklist uses (e.g. `pr-check`'s "Test coverage
 gaps", "Security"). Reuse an existing heading from a prior run instead of
 creating a duplicate one. Each item:
 
@@ -25,11 +25,11 @@ creating a duplicate one. Each item:
 
 The trailing `[skill-name, date, severity]` tag records where, when, and
 how bad the finding is — it's what makes the cleanup pass below possible
-without a separate tracking file, and what a skill like `dsg-issue-todo` needs
+without a separate tracking file, and what a skill like `issue-todo` needs
 to group items sensibly when turning them into GitHub Issues.
 
 An item that has a GitHub issue carries ` → #<n>` at the end of its line
-(added by `dsg-issue-todo`). It stays in the file, unchecked, so the
+(added by `issue-todo`). It stays in the file, unchecked, so the
 dedup rule below stops writer skills from re-adding it on their next
 run. Cleanup step 1 still removes it once the finding no longer
 reproduces.
@@ -38,10 +38,10 @@ reproduces.
 # TODO Tasks
 
 ## Test coverage gaps
-- [ ] src/auth/session.py:42 — add a test for expired-token rejection (auth path, currently untested) [dsg-pr-check, 2026-09-12, medium]
+- [ ] src/auth/session.py:42 — add a test for expired-token rejection (auth path, currently untested) [pr-check, 2026-09-12, medium]
 
 ## Security
-- [ ] src/api/upload.py:18 — validate content-type before write (path traversal risk) [dsg-pr-check, 2026-09-12, critical]
+- [ ] src/api/upload.py:18 — validate content-type before write (path traversal risk) [pr-check, 2026-09-12, critical]
 ```
 
 ## In progress
@@ -49,7 +49,7 @@ reproduces.
 `TODO_TASKS.md` may also start with an `## In progress` section, directly
 under the `# TODO Tasks` title: the plan, decisions made, and next step for
 unfinished work, as short free-form notes rather than checklist items.
-The `dsg-tasks-context` SessionStart hook loads that section (only that
+The `tasks-context` SessionStart hook loads that section (only that
 section) into every new session, so work in flight survives `/clear`,
 compaction, a devcontainer rebuild, or a switch between machines that
 share the project's Claude data. Keep it current as the work changes,

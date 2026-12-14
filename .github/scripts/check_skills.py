@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Validate skills/*/SKILL.md frontmatter and check README.md's skill index stays in sync."""
+"""Validate skills/*/SKILL.md frontmatter, the plugin manifest and hooks, and README.md's skill index."""
+import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -12,7 +14,7 @@ errors = []
 
 # Orchestrators end in -check but run inline; every other *-check skill is a
 # forked sub-agent (see CLAUDE.md and skills/_shared/finding-format.md).
-ORCHESTRATORS = {"dsg-pr-check", "dsg-release-check"}
+ORCHESTRATORS = {"pr-check", "release-check"}
 FORK_FIELDS = {"context": "fork", "model": "sonnet", "background": "false"}
 SHARED_DIR = SKILLS_DIR / "_shared"
 
@@ -72,6 +74,36 @@ for name in skill_dirs:
 
 for doc in sorted(SHARED_DIR.glob("*.md")):
     check_shared_refs(f"skills/_shared/{doc.name}", doc.read_text())
+
+# Claude Code compares plugin.json's version to decide whether to update an
+# installed copy, so it must move with VERSION (bumpcalver bumps both).
+plugin_json = ROOT / ".claude-plugin" / "plugin.json"
+version = (ROOT / "VERSION").read_text().strip()
+try:
+    manifest_version = json.loads(plugin_json.read_text()).get("version")
+except (OSError, ValueError) as e:
+    errors.append(f".claude-plugin/plugin.json: unreadable ({e})")
+else:
+    if manifest_version != version:
+        errors.append(f".claude-plugin/plugin.json: version {manifest_version!r} != VERSION {version!r}")
+
+# Every script hooks.json runs must exist and be executable, or the hook
+# fails at every session start.
+hooks_json = ROOT / "hooks" / "hooks.json"
+try:
+    hook_groups = json.loads(hooks_json.read_text())["hooks"]
+except (OSError, ValueError, KeyError) as e:
+    errors.append(f"hooks/hooks.json: unreadable ({e})")
+    hook_groups = {}
+for event, groups in hook_groups.items():
+    for group in groups:
+        for hook in group.get("hooks", []):
+            for rel in re.findall(r'\$\{CLAUDE_PLUGIN_ROOT\}"?/([\w./-]+)', hook.get("command", "")):
+                script = ROOT / rel
+                if not script.is_file():
+                    errors.append(f"hooks/hooks.json: {event} runs {rel}, which doesn't exist")
+                elif not os.access(script, os.X_OK):
+                    errors.append(f"hooks/hooks.json: {event} runs {rel}, which isn't executable")
 
 readme_text = README.read_text()
 linked_skills = set(re.findall(r"\[([a-z0-9-]+)\]\(skills/\1/SKILL\.md\)", readme_text))

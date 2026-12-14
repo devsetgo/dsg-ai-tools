@@ -16,10 +16,15 @@ jobs:
           python-version: "3.x"
       - run: python3 .github/scripts/check_skills.py
 
-  test-install:
+  plugin:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Plugin commands make no model calls, so no API key is needed.
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: claude plugin validate --strict .
       - run: .github/scripts/test_install.sh
-      - run: .github/scripts/test_dsg_update_check.sh
-      - run: .github/scripts/test_dsg_tasks_context.sh
+      - run: .github/scripts/test_tasks_context.sh

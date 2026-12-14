@@ -14,3 +14,10 @@ auto_commit = false
 [[file]]
 path = "VERSION"
 file_type = "text"
+
+# The plugin's version, which Claude Code compares to decide whether an
+# installed copy needs updating.
+[[file]]
+path = ".claude-plugin/plugin.json"
+file_type = "json"
+variable = "version"

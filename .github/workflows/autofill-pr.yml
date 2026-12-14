@@ -5,7 +5,7 @@ name: AI PR Assistant
 # nothing until the secret is added in repo settings.
 #
 # Tuned to coexist with Release Drafter (.github/release-drafter.yml),
-# whose autolabeler reads Conventional-Commits PR titles (dsg-commit
+# whose autolabeler reads Conventional-Commits PR titles (commit
 # drafts them):
 # - Titles: suggested in the action log only ("never"), not applied. In
 #   practice "smart" rewrote a correct "ci: ..." title into plain prose

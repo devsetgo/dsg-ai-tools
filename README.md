@@ -327,6 +327,25 @@ when the folder name is over that variable's 64-character limit).
 Optionally migrates data out of the current container first, and ends
 with an acceptance checklist.
 
+### Libraries and connectors
+
+**[devsetgo-libs](skills/devsetgo-libs/SKILL.md)** — version-checked
+guidance for DevSetGo's own libraries: pydantic-schemaforms, devsetgo_lib
+(`dsg_lib`), bumpcalver, and the ai-pr-assistant GitHub Action. One
+skill with a reference file per library, so a session pays for a short
+description and reads only the reference for the library in use. It
+compares the project's installed version with the version each reference
+was written for, and checks the source when the project is newer.
+
+**[connectors](skills/connectors/SKILL.md)** — suggests MCP servers that
+would speed up work on the current project, from what it actually uses
+(SDKs, compose services, config templates, issue keys, docs links). It
+matches signals to official vendor servers in a curated catalog, falls
+back to the official MCP registry, verifies each setup command against
+the vendor's docs, and lists at most five with the reason, cost, auth,
+and the exact `claude mcp add` command. It never installs anything
+without a yes.
+
 ### Commit & release authoring
 
 **[commit](skills/commit/SKILL.md)** — drafts a commit message

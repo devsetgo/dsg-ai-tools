@@ -121,8 +121,9 @@ belongs in the target project's own `CLAUDE.md`, not here.
   then `test_install.sh` (the real CLI installing this checkout into
   throwaway HOMEs, plus `rules-link.sh` cases) and
   `test_tasks_context.sh` (sample `TODO_TASKS.md` files) and
-  `test_mcp.sh` (the `mcp/` scripts against fake `gh` and `docker`),
-  then `check_token_budget.sh`: fails when `claude plugin details`
+  `test_mcp.sh` (the `mcp/` scripts against fake `gh`, `docker`,
+  `npx` and `uvx`) and `test_usage_report.py` (the usage-report script
+  against made-up session logs with known costs), then `check_token_budget.sh`: fails when `claude plugin details`
   reports an always-on cost (mostly skill descriptions, paid by every
   session in every project) over `DSG_TOKEN_BUDGET` (default 2000). Keep
   descriptions tight; raise the budget only deliberately, in the PR that

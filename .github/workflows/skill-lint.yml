@@ -29,4 +29,5 @@ jobs:
       - run: .github/scripts/test_install.sh
       - run: .github/scripts/test_tasks_context.sh
       - run: .github/scripts/test_mcp.sh
+      - run: .github/scripts/test_usage_report.py
       - run: .github/scripts/check_token_budget.sh

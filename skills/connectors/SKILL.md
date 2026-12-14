@@ -1,9 +1,17 @@
 ---
 name: connectors
 description: Suggest MCP connectors (servers) that would speed up work on this project, based on what it uses (services, databases, trackers, cloud, frameworks), with what each enables, its cost, and the exact setup command. Use when asked which connectors or MCP servers to add, or when a task keeps needing an external service Claude can't reach.
+context: fork
+model: sonnet
+background: false
 ---
 
 # Suggest connectors for this project
+
+You run as a forked sub-agent on a cheaper model, so the scanning stays
+out of the main session: do steps 1–5 and return the suggestions. Don't
+run `claude mcp add` yourself; the main session adds a server only after
+the user says yes.
 
 Finds the external services this project depends on and suggests the
 MCP servers that would let Claude work with them directly. Suggests
@@ -77,7 +85,8 @@ actually does. For each:
     var reference (`${VAR}`), never the value itself.
 
 End with the ones you considered and rejected, one line each, so the
-user sees what was ruled out. Add a server only when the user says yes,
-then run `claude mcp list` to confirm it connects.
+user sees what was ruled out. Close by noting that each server is added
+only on the user's yes, after which `claude mcp list` should show it
+connected.
 
 If you find nothing worth adding, say so; that's a fine outcome.

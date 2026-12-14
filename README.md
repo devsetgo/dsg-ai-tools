@@ -343,8 +343,9 @@ would speed up work on the current project, from what it actually uses
 matches signals to official vendor servers in a curated catalog, falls
 back to the official MCP registry, verifies each setup command against
 the vendor's docs, and lists at most five with the reason, cost, auth,
-and the exact `claude mcp add` command. It never installs anything
-without a yes.
+and the exact `claude mcp add` command. It runs as a forked sub-agent on
+`sonnet`, so its scanning stays out of your session, and nothing is
+installed without your yes.
 
 ### Commit & release authoring
 

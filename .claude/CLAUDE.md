@@ -123,6 +123,11 @@ belongs in the target project's own `CLAUDE.md`, not here.
   session in every project) over `DSG_TOKEN_BUDGET` (default 2000). Keep
   descriptions tight; raise the budget only deliberately, in the PR that
   needs it.
+- `.github/workflows/lib-refs.yml` — weekly (and on demand), runs
+  `check_lib_refs.py`: fails when a `skills/devsetgo-libs/references/*.md`
+  file's "Written for version" is behind its library's latest GitHub
+  release. Refresh a stale one by following `.github/lib-reference-spec.md`.
+  Not run on PRs, since it depends on other repos' releases.
 - `.github/workflows/release-drafter.yml` +
   `.github/release-drafter.yml` — drafts a categorized changelog from
   merged PRs, visible in the GitHub Releases tab.

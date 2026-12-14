@@ -9,6 +9,10 @@
 #   username  DSG_DOCKERHUB_USER  or DOCKERHUB_USERNAME (the token's owner)
 # The token reaches docker by name (-e HUB_PAT_TOKEN), never on its
 # command line. DSG_DOCKERHUB_IMAGE overrides the image.
+# The public image predates hub-mcp 0.19.0, which fixed an unauthenticated
+# HTTP transport (GHSA-j65h-q28x-6rhf). This script runs it over stdio
+# only and publishes no ports, so that code path never starts; still,
+# move to a newer digest once Docker publishes one.
 
 set -u
 # An unset plugin option can arrive as its literal ${user_config.*}

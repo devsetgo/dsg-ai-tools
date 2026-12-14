@@ -60,6 +60,51 @@ or ever fails one.
   rule tells Claude to keep that section current. Set
   `DSG_TASKS_NO_CONTEXT=1` to turn it off.
 
+## Connectors
+
+The plugin adds two MCP servers. Claude Code loads MCP tool definitions
+only when a task needs them, so they add little to a session that doesn't
+use them.
+
+### GitHub
+
+GitHub's hosted MCP server (issues, pull requests, Actions, code search
+and more). It needs no setup and stores no token: each time it connects,
+[mcp/github-headers.sh](mcp/github-headers.sh) reuses the GitHub login you
+already have, from `GITHUB_TOKEN`, `GH_TOKEN`, `gh auth token`, or gh's
+`hosts.yml` (older gh versions keep the token there).
+
+To narrow it, set these in the `env` block of `~/.claude/settings.json`:
+
+```json
+"env": {
+  "DSG_GITHUB_TOOLSETS": "repos,issues,pull_requests,actions",
+  "DSG_GITHUB_READONLY": "true"
+}
+```
+
+`DSG_GITHUB_READONLY` alone roughly halves the tool count (about 46 to 25).
+
+### SonarQube
+
+SonarSource's SonarQube MCP server (issues, hotspots, quality gates,
+coverage), run as the `mcp/sonarqube` Docker image, so it needs Docker.
+Give it a token once per machine, in Claude Code:
+
+```
+/plugin configure dsg-ai-tools@dsg-ai-tools
+```
+
+Set `sonar_token`, plus `sonar_org` for SonarQube Cloud or `sonar_url` for
+a self-hosted server. Every project then uses them. Claude Code keeps the
+token in `~/.claude/.credentials.json`, the file that holds your Claude
+login, so a devcontainer that shares `~/.claude` (see the `devcontainer`
+skill) can use it too, exactly as it uses your login. To keep the token
+out of that file, leave `sonar_token` empty and export `SONARQUBE_TOKEN`
+(and `SONARQUBE_ORG` or `SONARQUBE_URL`) in your shell instead. Without a
+token, the server reports that it couldn't start; the rest of the plugin
+is unaffected.
+
 ## Developing
 
 Point the installer at your clone, and the plugin loads from it in place,
@@ -72,7 +117,9 @@ DSG_MARKETPLACE_SOURCE=~/dsg-ai-tools ./install.sh
 For a one-off session instead, run `claude --plugin-dir ~/dsg-ai-tools`.
 Before a PR, run `claude plugin validate --strict .`,
 `python3 .github/scripts/check_skills.py`, and the tests in
-`.github/scripts/`. CI runs all of them.
+`.github/scripts/`. CI runs all of them, plus
+`check_token_budget.sh`, which fails if the plugin's always-on cost (what
+every session pays, mostly skill descriptions) exceeds its budget.
 
 ## Releases
 

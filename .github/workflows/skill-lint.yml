@@ -28,3 +28,5 @@ jobs:
       - run: claude plugin validate --strict .
       - run: .github/scripts/test_install.sh
       - run: .github/scripts/test_tasks_context.sh
+      - run: .github/scripts/test_mcp.sh
+      - run: .github/scripts/check_token_budget.sh

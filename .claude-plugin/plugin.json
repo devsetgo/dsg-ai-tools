@@ -2,9 +2,41 @@
   "name": "dsg-ai-tools",
   "version": "2026.11.07.1",
   "description": "DevSetGo's Claude Code toolkit: pre-PR and pre-release review gates, focused code checks, CI and Sonar backlog fixers, commit and issue helpers, devcontainer setup, and cost-aware global rules, installed once for every project.",
-  "author": { "name": "devsetgo", "url": "https://github.com/devsetgo" },
+  "author": {
+    "name": "devsetgo",
+    "url": "https://github.com/devsetgo"
+  },
   "homepage": "https://github.com/devsetgo/dsg-ai-tools",
   "repository": "https://github.com/devsetgo/dsg-ai-tools",
   "license": "MIT",
-  "keywords": ["code-review", "pr-check", "release", "sonarqube", "github-actions", "devcontainer"]
+  "keywords": [
+    "code-review",
+    "pr-check",
+    "release",
+    "sonarqube",
+    "github-actions",
+    "devcontainer"
+  ],
+  "mcpServers": "./mcp/servers.json",
+  "userConfig": {
+    "sonar_token": {
+      "type": "string",
+      "title": "SonarQube token",
+      "description": "SonarQube Cloud or server user token for the SonarQube MCP server. Leave empty if you don't use SonarQube, or to use SONARQUBE_TOKEN from your environment.",
+      "sensitive": true,
+      "required": false
+    },
+    "sonar_org": {
+      "type": "string",
+      "title": "SonarQube Cloud organization",
+      "description": "Organization key, for SonarQube Cloud. Leave empty for a self-hosted server.",
+      "default": ""
+    },
+    "sonar_url": {
+      "type": "string",
+      "title": "SonarQube server URL",
+      "description": "Base URL of a self-hosted SonarQube server. Leave empty for SonarQube Cloud.",
+      "default": ""
+    }
+  }
 }

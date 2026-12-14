@@ -76,6 +76,15 @@ belongs in the target project's own `CLAUDE.md`, not here.
   are checked at run time in the scripts. Hooks must never block or fail
   a session: keep network calls in detached background jobs, and keep
   output small, because it lands in every session's context.
+- `mcp/` — the plugin's MCP servers: `servers.json` (referenced from
+  `plugin.json`'s `mcpServers`; not a root `.mcp.json`, which would also
+  become this repo's own project MCP config), `github-headers.sh` (the
+  GitHub server's `headersHelper`: reuses the user's GitHub login, stores
+  nothing), and `sonarqube.sh` (runs the `mcp/sonarqube` image; the token
+  comes from the sensitive `sonar_token` option and reaches docker by
+  name only). Claude Code passes neither plugin options nor a server's
+  `env` block to an HTTP server's `headersHelper`, so GitHub settings are
+  plain `DSG_GITHUB_*` env vars.
 - `.claude-plugin/` — `plugin.json` (its `version` must equal `VERSION`;
   the linter checks) and `marketplace.json` (plugin source `./`).
 - `VERSION` + `bumpcalver.toml` — the current release version and the
@@ -101,13 +110,19 @@ belongs in the target project's own `CLAUDE.md`, not here.
   - `README.md`'s skill table matches `skills/`, and its relative links
     and `#anchors` resolve;
   - `plugin.json`'s version matches `VERSION`, and every script
-    `hooks.json` runs exists and is executable.
+    `hooks.json` or `mcp/servers.json` runs exists and is executable.
 
   A second job installs the Claude Code CLI (no API key: plugin commands
   make no model calls) and runs `claude plugin validate --strict .`,
   then `test_install.sh` (the real CLI installing this checkout into
   throwaway HOMEs, plus `rules-link.sh` cases) and
-  `test_tasks_context.sh` (sample `TODO_TASKS.md` files).
+  `test_tasks_context.sh` (sample `TODO_TASKS.md` files) and
+  `test_mcp.sh` (the `mcp/` scripts against fake `gh` and `docker`),
+  then `check_token_budget.sh`: fails when `claude plugin details`
+  reports an always-on cost (mostly skill descriptions, paid by every
+  session in every project) over `DSG_TOKEN_BUDGET` (default 2000). Keep
+  descriptions tight; raise the budget only deliberately, in the PR that
+  needs it.
 - `.github/workflows/release-drafter.yml` +
   `.github/release-drafter.yml` — drafts a categorized changelog from
   merged PRs, visible in the GitHub Releases tab.

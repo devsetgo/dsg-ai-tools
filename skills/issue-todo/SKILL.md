@@ -18,9 +18,11 @@ the exact title, body, grouping, and labels first.
    convert.
 2. Confirm `gh` is installed and authenticated (`gh auth status`) and that
    `gh repo view` resolves — this skill is GitHub-specific by design
-   (GitHub Issues), so a repo without a GitHub remote doesn't apply. If
-   `gh` is missing or not authenticated, stop and offer to save the
-   drafted issue text to a file instead.
+   (GitHub Issues), so a repo without a GitHub remote doesn't apply. If `gh` is missing or not authenticated but the GitHub
+   MCP server's issue and label tools are available (the dsg-ai-tools
+   plugin provides one), use them for the same reads and writes, with the
+   same confirmation step. Otherwise stop and offer to save the drafted
+   issue text to a file instead.
 3. Read `gh label list --limit 200 --json name -q '.[].name'` once up
    front; reuse that list for the label matching below rather than
    querying per issue.

@@ -1,12 +1,12 @@
 ---
 name: sonar
-description: Pull open SonarQube/SonarCloud issues for a branch or the whole project via the Sonar API, dismiss genuine false positives (with a recorded justification), and fix the rest in reviewable batches — keeping TODO_TASKS.md current on what's fixed vs remaining. Use to work through a Sonar issue backlog.
+description: Pull open SonarQube/SonarCloud issues for a branch or the whole project via the SonarQube MCP server or the Sonar API, dismiss genuine false positives (with a recorded justification), and fix the rest in reviewable batches — keeping TODO_TASKS.md current on what's fixed vs remaining. Use to work through a Sonar issue backlog.
 ---
 
 # Sonar Cleanup
 
 Works through a project's SonarQube/SonarCloud backlog: pulls issues via
-the API (not by re-running analysis), separates real problems from false
+the SonarQube MCP server or the Web API (not by re-running analysis), separates real problems from false
 positives, and fixes the real ones in batches small enough to review.
 
 ## Scope
@@ -28,7 +28,17 @@ nothing.
    workflow referencing `sonarsource/sonarcloud-github-action` /
    `sonar-scanner`. If none of these exist, this skill doesn't apply to
    this project — say so rather than guessing a project key.
-2. Confirm an API token is available (`SONAR_TOKEN` env var, or whatever
+2. **Prefer the SonarQube MCP tools** when they're available (the
+   dsg-ai-tools plugin provides a server, configured once per machine with
+   `/plugin configure dsg-ai-tools@dsg-ai-tools`): searching issues and
+   hotspots, showing rules, and changing issue or hotspot status. They
+   need no token in this session. Use the
+   Web API (below) only for what the tools don't cover, such as adding a
+   comment, and only when a token is available; if it isn't, record the
+   false-positive justification in `TODO_TASKS.md` and tell the user to
+   add it as a comment on Sonar.
+
+   Otherwise, confirm an API token is available (`SONAR_TOKEN` env var, or whatever
    name this project's CI secret uses — check the workflow for the actual
    variable name). Never print the token or write it to a file; if it's
    missing, ask the user to export it rather than trying to source it
@@ -50,7 +60,10 @@ nothing.
 
 ## Fetching issues
 
-Use `GET /api/issues/search` (paginate with `p`/`ps`, max `ps=500` per
+With the MCP tools, search issues and hotspots separately, with the same
+scope (branch or pull request) and the same `resolved=false`/
+`TO_REVIEW` filters as the API calls below. Without them, use
+`GET /api/issues/search` (paginate with `p`/`ps`, max `ps=500` per
 page) filtered to `resolved=false`, scoped with `componentKeys` + the
 target `branch` (omit `branch` entirely for the main/default baseline —
 passing it is what makes this branch-scoped instead of whole-app).

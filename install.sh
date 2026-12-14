@@ -1,29 +1,24 @@
 #!/usr/bin/env bash
-# Wires this repo into where Claude Code looks for user-level config:
-#   skills/        -> $CLAUDE_DIR/skills
-#   global/rules/  -> $CLAUDE_DIR/rules   (instructions for every project)
-# and registers two SessionStart hooks in $CLAUDE_DIR/settings.json:
-#   hooks/dsg-update-check.sh   -- says when this clone is behind
-#   hooks/dsg-tasks-context.sh  -- loads TODO_TASKS.md's "## In progress"
-# Set DSG_UPDATE_NO_CHECK=1 / DSG_TASKS_NO_CONTEXT=1 when installing to
-# leave one out (or remove it if it's already there).
-# Opt-in: DSG_SUBAGENT_MODEL=<model> also sets CLAUDE_CODE_SUBAGENT_MODEL
-# (the default model for unassigned sub-agents) in that settings.json.
-# Run by VS Code's dotfiles feature after cloning this repo, or by hand on
-# any machine. `install.sh --check` verifies everything without changing
-# anything.
+# Installs the dsg-ai-tools Claude Code plugin for this user, so its skills,
+# hooks and global rules are available in every project:
+#   1. `claude plugin install` from the dsg-ai-tools marketplace (user
+#      scope), with marketplace autoUpdate on, so later releases arrive
+#      without re-running this.
+#   2. Links the plugin's global/rules into <config dir>/rules/dsg-ai-tools
+#      right away (hooks/rules-link.sh keeps it current at every session
+#      start after that), so the first session already has the rules.
+#   3. Opt-in: DSG_SUBAGENT_MODEL=<model> sets CLAUDE_CODE_SUBAGENT_MODEL
+#      (default model for unassigned sub-agents); =unset removes it.
 #
-# Uses symlinks rather than copying files, so a later `git pull` in the
-# cloned repo updates every devcontainer immediately with no reinstall.
+# Run by VS Code's dotfiles feature after cloning this repo, or by hand.
+# `install.sh --check` verifies everything without changing anything.
 #
-# rules/ is linked instead of CLAUDE.md so each user's own
-# ~/.claude/CLAUDE.md stays theirs -- user rules load at launch with the
-# same priority, without forcing personal instructions into this repo.
-#
-# The Claude config directory isn't always ~/.claude -- Windows, WSL, and
-# server setups can differ, and Claude Code's CLI respects CLAUDE_CONFIG_DIR
-# to override it (e.g. for multiple profiles, or a shared/server location).
-# Honor that instead of hardcoding the default.
+# DSG_MARKETPLACE_SOURCE overrides where the plugin comes from (default
+# devsetgo/dsg-ai-tools on GitHub). Point it at a local clone to develop
+# the plugin: a directory marketplace loads in place, so edits apply at
+# the next session start or /reload-plugins.
+# CLAUDE_BIN overrides which `claude` binary is used.
+# Honors CLAUDE_CONFIG_DIR, like Claude Code itself.
 set -euo pipefail
 
 if [ -z "${HOME:-}" ]; then
@@ -40,95 +35,104 @@ esac
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-
-# Every link is attempted before exiting, so one conflict doesn't leave
-# the rest silently uninstalled (dotfiles install logs are rarely read).
+SETTINGS="$CLAUDE_DIR/settings.json"
+SOURCE="${DSG_MARKETPLACE_SOURCE:-devsetgo/dsg-ai-tools}"
+NAME=dsg-ai-tools
+ID="$NAME@$NAME"
 failures=0
 
-link_managed() {
-  local src="$1" dest="$2"
+fail() { echo "error: $*" >&2; failures=$((failures + 1)); }
+have_python() { command -v python3 >/dev/null 2>&1; }
+settings() { python3 "$REPO_DIR/scripts/settings_json.py" "$@"; }
 
+# A dotfiles run happens before VS Code installs its extensions' PATH
+# entries, so also look for the CLI bundled with the VS Code extension.
+find_claude() {
+  local c
+  if [ -n "${CLAUDE_BIN:-}" ]; then echo "$CLAUDE_BIN"; return; fi
+  if c="$(command -v claude 2>/dev/null)"; then echo "$c"; return; fi
+  [ -x "$HOME/.local/bin/claude" ] && { echo "$HOME/.local/bin/claude"; return; }
+  c="$(ls -d "$HOME"/.vscode*/extensions/anthropic.claude-code-*/resources/native-binary/claude 2>/dev/null \
+    | sort -V | tail -n1)"
+  [ -n "$c" ] && [ -x "$c" ] && echo "$c"
+}
+
+# The directory the plugin loads from: the folder itself for a local
+# directory marketplace, otherwise its versioned cache copy. Empty when
+# it isn't installed.
+plugin_root() {
+  have_python || return 0
+  python3 - "$CLAUDE_DIR/plugins/installed_plugins.json" "$ID" "${DSG_MARKETPLACE_SOURCE:-}" <<'PY'
+import json, os, sys
+path, pid, src = sys.argv[1:4]
+try:
+    entries = json.load(open(path))["plugins"].get(pid, [])
+except (OSError, ValueError, KeyError, AttributeError):
+    sys.exit(0)
+for e in entries:
+    if e.get("scope") == "user":
+        if src and os.path.isdir(src):
+            print(os.path.abspath(src))
+        else:
+            print(e.get("installPath", ""))
+        break
+PY
+}
+
+CLAUDE="$(find_claude || true)"
+
+if [ "$MODE" = install ]; then
+  mkdir -p "$CLAUDE_DIR"
+  if [ -n "$CLAUDE" ]; then
+    "$CLAUDE" plugin install "$NAME" --marketplace "$SOURCE" --scope user \
+      || fail "'claude plugin install $NAME --marketplace $SOURCE' failed."
+  elif [ -n "$(plugin_root)" ]; then
+    # e.g. a devcontainer sharing the host's config dir: already installed.
+    echo "claude CLI not found, but $ID is already installed in $CLAUDE_DIR."
+  else
+    fail "claude CLI not found (set CLAUDE_BIN, or install Claude Code and re-run)."
+  fi
+fi
+
+root="$(plugin_root)"
+
+if [ "$MODE" = check ]; then
+  if [ -n "$root" ] && [ -d "$root" ]; then echo "ok: $ID installed ($root)"
+  else fail "$ID is not installed (run install.sh)."; fi
+fi
+
+if ! have_python; then
+  echo "warning: python3 not found -- can't check or update $SETTINGS (autoUpdate, DSG_SUBAGENT_MODEL)." >&2
+elif [ -n "$root" ]; then
   if [ "$MODE" = check ]; then
-    if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$src" ] && [ -e "$dest" ]; then
-      echo "ok: $dest -> $src"
-    else
-      echo "missing or wrong: $dest (expected symlink to $src)" >&2
-      failures=$((failures + 1))
-    fi
-    return
-  fi
-
-  if [ -L "$dest" ]; then
-    # Already a symlink (e.g. repo re-cloned to a new path) -- repoint it.
-    ln -sfn "$src" "$dest"
-    echo "Updated symlink: $dest -> $src"
-  elif [ -e "$dest" ]; then
-    echo "error: $dest already exists and is not a symlink this repo manages." >&2
-    echo "Move it aside yourself (it may hold files you don't want to lose), then re-run install.sh." >&2
-    failures=$((failures + 1))
+    settings check "$SETTINGS" "enabledPlugins.$ID" true \
+      && echo "ok: $ID enabled" || fail "$ID is not enabled in $SETTINGS."
+    settings check "$SETTINGS" "extraKnownMarketplaces.$NAME.autoUpdate" true \
+      && echo "ok: $NAME marketplace auto-updates" \
+      || echo "warning: $NAME marketplace autoUpdate is off in $SETTINGS (re-run install.sh)." >&2
+  # update, not set: an entry with no source would be rejected.
+  elif settings update "$SETTINGS" "extraKnownMarketplaces.$NAME.autoUpdate" true; then
+    echo "$NAME marketplace set to auto-update"
   else
-    ln -s "$src" "$dest"
-    echo "Linked $dest -> $src"
+    echo "warning: couldn't turn on autoUpdate for $NAME in $SETTINGS." >&2
   fi
-}
-
-# A devcontainer that bind-mounts the host's Claude config dir (see the
-# dsg-devcontainer skill) sets this, so a dotfiles run of install.sh inside
-# the container doesn't repoint the host's links at the container's clone.
-if [ "$MODE" = install ] && [ "${DSG_SHARED_CLAUDE_DIR:-}" = 1 ]; then
-  echo "DSG_SHARED_CLAUDE_DIR=1: $CLAUDE_DIR is shared from the host -- run install.sh there instead."
-  exit 0
 fi
 
-[ "$MODE" = install ] && mkdir -p "$CLAUDE_DIR"
-
-link_managed "$REPO_DIR/skills" "$CLAUDE_DIR/skills"
-link_managed "$REPO_DIR/global/rules" "$CLAUDE_DIR/rules"
-
-# settings.json is per-user (permissions etc.), so hook entries are merged
-# into it rather than linked. A failure here is a warning, not a failure:
-# the links above are what make skills and rules work; the hooks are
-# conveniences.
-SETTINGS="$CLAUDE_DIR/settings.json"
-
-# register_hook NAME SCRIPT OPT_OUT_VAR MATCHER
-register_hook() {
-  local name="$1" script="$REPO_DIR/hooks/$2" opt_out="$3" matcher="$4" mode=install rc
-  [ "${!opt_out:-}" = 1 ] && mode=remove
-  [ "$MODE" = check ] && mode=check
-
-  if ! command -v python3 >/dev/null 2>&1; then
-    echo "warning: python3 not found -- can't $mode the $name hook in $SETTINGS." >&2
-    echo "Add it by hand: a SessionStart hook (matcher \"$matcher\") running $script" >&2
-    return
-  fi
-  if python3 "$REPO_DIR/hooks/settings_hook.py" "$mode" "$SETTINGS" "$script" "$matcher"; then
-    case "$mode" in
-      install) echo "$name hook registered in $SETTINGS" ;;
-      remove)  echo "$name hook not registered ($opt_out=1)" ;;
-      check)   echo "ok: $name hook registered in $SETTINGS" ;;
-    esac
-    return
-  fi
-  rc=$?
-  if [ "$mode" = check ] && [ "$rc" -eq 1 ]; then
-    echo "warning: $name hook missing or stale in $SETTINGS (re-run install.sh)" >&2
+# Global rules link.
+link="$CLAUDE_DIR/rules/$NAME"
+if [ -n "$root" ] && [ "${DSG_RULES_NO_LINK:-}" != 1 ]; then
+  if [ -L "$CLAUDE_DIR/rules" ]; then
+    fail "$CLAUDE_DIR/rules is a symlink ($(readlink "$CLAUDE_DIR/rules")); remove it so the plugin's rules can be linked inside it."
+  elif [ "$MODE" = install ]; then
+    "$REPO_DIR/hooks/rules-link.sh" "$root"
+    if [ -L "$link" ]; then echo "Linked global rules: $link -> $(readlink "$link")"
+    else fail "couldn't link global rules at $link (is something else there?)."; fi
+  elif [ -L "$link" ] && [ "$(cd "$link" 2>/dev/null && pwd -P)" = "$(cd "$root/global/rules" && pwd -P)" ]; then
+    echo "ok: global rules linked at $link"
   else
-    echo "warning: couldn't $mode the $name hook in $SETTINGS (left unchanged)." >&2
+    fail "global rules link $link is missing or stale (re-run install.sh, or start a session)."
   fi
-}
-
-# Drop entries left behind by a renamed or removed hook in this repo, which
-# would otherwise fail at every session start.
-if [ "$MODE" = install ] && command -v python3 >/dev/null 2>&1; then
-  python3 "$REPO_DIR/hooks/settings_hook.py" prune "$SETTINGS" "$REPO_DIR/hooks" \
-    || echo "warning: couldn't prune stale hook entries in $SETTINGS (left unchanged)." >&2
 fi
-
-register_hook dsg-update dsg-update-check.sh DSG_UPDATE_NO_CHECK startup
-# Every session source, so in-progress work comes back after /clear and
-# compaction too, not just on a fresh start.
-register_hook dsg-tasks-context dsg-tasks-context.sh DSG_TASKS_NO_CONTEXT ""
 
 # Opt-in: default model for sub-agents that aren't assigned one some other
 # way (a per-call model or an agent definition's model still wins). Off
@@ -136,32 +140,29 @@ register_hook dsg-tasks-context dsg-tasks-context.sh DSG_TASKS_NO_CONTEXT ""
 # rather than a convention. With it unset, an existing value is left alone,
 # so a dotfiles re-run without the variable never undoes it;
 # DSG_SUBAGENT_MODEL=unset removes it.
-if [ -n "${DSG_SUBAGENT_MODEL:-}" ]; then
-  env_mode=set
-  [ "$DSG_SUBAGENT_MODEL" = unset ] && env_mode=unset
-  [ "$MODE" = check ] && env_mode=check
+if [ -n "${DSG_SUBAGENT_MODEL:-}" ] && have_python; then
+  key=env.CLAUDE_CODE_SUBAGENT_MODEL
   case "$DSG_SUBAGENT_MODEL" in
     *[!A-Za-z0-9._-]*)
       echo "warning: DSG_SUBAGENT_MODEL='$DSG_SUBAGENT_MODEL' isn't a model alias or ID; ignoring it." >&2 ;;
+    unset)
+      [ "$MODE" = install ] && settings unset "$SETTINGS" "$key" \
+        && echo "CLAUDE_CODE_SUBAGENT_MODEL removed from $SETTINGS" ;;
     *)
-      if ! command -v python3 >/dev/null 2>&1; then
-        echo "warning: python3 not found -- can't $env_mode CLAUDE_CODE_SUBAGENT_MODEL in $SETTINGS." >&2
-      elif python3 "$REPO_DIR/hooks/settings_env.py" "$env_mode" "$SETTINGS" \
-          CLAUDE_CODE_SUBAGENT_MODEL "$DSG_SUBAGENT_MODEL"; then
-        case "$env_mode" in
-          set)   echo "CLAUDE_CODE_SUBAGENT_MODEL=$DSG_SUBAGENT_MODEL set in $SETTINGS" ;;
-          unset) echo "CLAUDE_CODE_SUBAGENT_MODEL removed from $SETTINGS" ;;
-          check) echo "ok: CLAUDE_CODE_SUBAGENT_MODEL=$DSG_SUBAGENT_MODEL in $SETTINGS" ;;
-        esac
-      elif [ "$env_mode" = check ]; then
-        echo "warning: CLAUDE_CODE_SUBAGENT_MODEL isn't $DSG_SUBAGENT_MODEL in $SETTINGS (re-run install.sh)" >&2
+      value="\"$DSG_SUBAGENT_MODEL\""
+      if [ "$MODE" = check ]; then
+        settings check "$SETTINGS" "$key" "$value" \
+          && echo "ok: CLAUDE_CODE_SUBAGENT_MODEL=$DSG_SUBAGENT_MODEL" \
+          || echo "warning: CLAUDE_CODE_SUBAGENT_MODEL isn't $DSG_SUBAGENT_MODEL in $SETTINGS (re-run install.sh)" >&2
       else
-        echo "warning: couldn't $env_mode CLAUDE_CODE_SUBAGENT_MODEL in $SETTINGS (left unchanged)." >&2
+        settings set "$SETTINGS" "$key" "$value" \
+          && echo "CLAUDE_CODE_SUBAGENT_MODEL=$DSG_SUBAGENT_MODEL set in $SETTINGS" \
+          || echo "warning: couldn't set CLAUDE_CODE_SUBAGENT_MODEL in $SETTINGS (left unchanged)." >&2
       fi ;;
   esac
 fi
 
 if [ "$failures" -gt 0 ]; then
-  echo "$failures link(s) not installed -- see errors above." >&2
+  echo "$failures problem(s) -- see errors above." >&2
   exit 1
 fi

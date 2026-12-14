@@ -1,0 +1,13 @@
+{
+  "description": "dsg-ai-tools session hooks: keep the global-rules link current and load TODO_TASKS.md's In progress section.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/rules-link.sh", "timeout": 10 },
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/tasks-context.sh", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}

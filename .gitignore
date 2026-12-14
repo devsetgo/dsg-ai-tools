@@ -224,3 +224,6 @@ skills/synced/
 # BumpCalver's local undo history (backups of bumped files, operation log).
 .bumpcalver/
 bumpcalver-history.json
+
+# Local worklist (see skills/_shared/task-list.md).
+TODO_TASKS.md

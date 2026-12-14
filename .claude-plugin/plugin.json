@@ -1,0 +1,10 @@
+{
+  "name": "dsg-ai-tools",
+  "version": "2026.11.07.1",
+  "description": "DevSetGo's Claude Code toolkit: pre-PR and pre-release review gates, focused code checks, CI and Sonar backlog fixers, commit and issue helpers, devcontainer setup, and cost-aware global rules, installed once for every project.",
+  "author": { "name": "devsetgo", "url": "https://github.com/devsetgo" },
+  "homepage": "https://github.com/devsetgo/dsg-ai-tools",
+  "repository": "https://github.com/devsetgo/dsg-ai-tools",
+  "license": "MIT",
+  "keywords": ["code-review", "pr-check", "release", "sonarqube", "github-actions", "devcontainer"]
+}

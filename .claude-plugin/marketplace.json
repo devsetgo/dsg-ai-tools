@@ -1,0 +1,12 @@
+{
+  "name": "dsg-ai-tools",
+  "owner": { "name": "devsetgo", "url": "https://github.com/devsetgo" },
+  "description": "DevSetGo's Claude Code plugins, starting with dsg-ai-tools.",
+  "plugins": [
+    {
+      "name": "dsg-ai-tools",
+      "source": "./",
+      "description": "Review gates, focused code checks, backlog fixers, commit and issue helpers, and global rules for every project."
+    }
+  ]
+}

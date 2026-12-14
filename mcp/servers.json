@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headersHelper": "\"${CLAUDE_PLUGIN_ROOT}\"/mcp/github-headers.sh"
+    },
+    "sonarqube": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/mcp/sonarqube.sh",
+      "env": {
+        "DSG_SONAR_TOKEN": "${user_config.sonar_token}",
+        "DSG_SONAR_ORG": "${user_config.sonar_org}",
+        "DSG_SONAR_URL": "${user_config.sonar_url}"
+      }
+    }
+  }
+}

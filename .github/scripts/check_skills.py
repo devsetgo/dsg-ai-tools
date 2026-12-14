@@ -86,23 +86,39 @@ else:
     if manifest_version != version:
         errors.append(f".claude-plugin/plugin.json: version {manifest_version!r} != VERSION {version!r}")
 
-# Every script hooks.json runs must exist and be executable, or the hook
-# fails at every session start.
-hooks_json = ROOT / "hooks" / "hooks.json"
-try:
-    hook_groups = json.loads(hooks_json.read_text())["hooks"]
-except (OSError, ValueError, KeyError) as e:
-    errors.append(f"hooks/hooks.json: unreadable ({e})")
-    hook_groups = {}
-for event, groups in hook_groups.items():
+# Every script that hooks.json or the MCP server config runs must exist and
+# be executable, or it fails at every session start.
+PLUGIN_SCRIPT = re.compile(r'\$\{CLAUDE_PLUGIN_ROOT\}"?/([\w./-]+)')
+
+
+def check_scripts(label, where, text):
+    for rel in PLUGIN_SCRIPT.findall(text or ""):
+        script = ROOT / rel
+        if not script.is_file():
+            errors.append(f"{label}: {where} runs {rel}, which doesn't exist")
+        elif not os.access(script, os.X_OK):
+            errors.append(f"{label}: {where} runs {rel}, which isn't executable")
+
+
+def load_json(rel):
+    try:
+        return json.loads((ROOT / rel).read_text())
+    except (OSError, ValueError) as e:
+        errors.append(f"{rel}: unreadable ({e})")
+        return {}
+
+
+for event, groups in load_json("hooks/hooks.json").get("hooks", {}).items():
     for group in groups:
         for hook in group.get("hooks", []):
-            for rel in re.findall(r'\$\{CLAUDE_PLUGIN_ROOT\}"?/([\w./-]+)', hook.get("command", "")):
-                script = ROOT / rel
-                if not script.is_file():
-                    errors.append(f"hooks/hooks.json: {event} runs {rel}, which doesn't exist")
-                elif not os.access(script, os.X_OK):
-                    errors.append(f"hooks/hooks.json: {event} runs {rel}, which isn't executable")
+            check_scripts("hooks/hooks.json", event, hook.get("command"))
+
+mcp_ref = json.loads(plugin_json.read_text()).get("mcpServers") if plugin_json.exists() else None
+if isinstance(mcp_ref, str):
+    mcp_rel = mcp_ref.removeprefix("./")
+    for name, server in load_json(mcp_rel).get("mcpServers", {}).items():
+        for key in ("command", "headersHelper"):
+            check_scripts(mcp_rel, f"server {name!r} {key}", server.get(key))
 
 readme_text = README.read_text()
 linked_skills = set(re.findall(r"\[([a-z0-9-]+)\]\(skills/\1/SKILL\.md\)", readme_text))

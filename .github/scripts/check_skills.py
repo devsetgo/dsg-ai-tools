@@ -32,8 +32,7 @@ def check_shared_refs(label, text):
 skill_dirs = sorted(
     p.name
     for p in SKILLS_DIR.iterdir()
-    # synced/ is Claude Code's account-synced skills (gitignored), not ours.
-    if p.is_dir() and not p.name.startswith("_") and p.name != "synced"
+    if p.is_dir() and not p.name.startswith("_")
 )
 
 for name in skill_dirs:

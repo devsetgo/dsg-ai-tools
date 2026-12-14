@@ -88,8 +88,9 @@ To narrow it, set these in the `env` block of `~/.claude/settings.json`:
 ### SonarQube
 
 SonarSource's SonarQube MCP server (issues, hotspots, quality gates,
-coverage), run as the `mcp/sonarqube` Docker image, so it needs Docker.
-Give it a token once per machine, in Claude Code:
+coverage), run as the `sonarsource/sonarqube-mcp` Docker image (its
+version is pinned in `mcp/sonarqube.sh`), so it needs Docker. Give it a
+token once per machine, in Claude Code:
 
 ```
 /plugin configure dsg-ai-tools@dsg-ai-tools

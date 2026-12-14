@@ -80,9 +80,9 @@ belongs in the target project's own `CLAUDE.md`, not here.
   `plugin.json`'s `mcpServers`; not a root `.mcp.json`, which would also
   become this repo's own project MCP config), `github-headers.sh` (the
   GitHub server's `headersHelper`: reuses the user's GitHub login, stores
-  nothing), and `sonarqube.sh` (runs the `mcp/sonarqube` image; the token
-  comes from the sensitive `sonar_token` option and reaches docker by
-  name only). Claude Code passes neither plugin options nor a server's
+  nothing), and `sonarqube.sh` (runs the pinned `sonarsource/sonarqube-mcp`
+  image; the token comes from the sensitive `sonar_token` option and
+  reaches docker by name only). Claude Code passes neither plugin options nor a server's
   `env` block to an HTTP server's `headersHelper`, so GitHub settings are
   plain `DSG_GITHUB_*` env vars.
 - `.claude-plugin/` — `plugin.json` (its `version` must equal `VERSION`;
@@ -128,6 +128,10 @@ belongs in the target project's own `CLAUDE.md`, not here.
   file's "Written for version" is behind its library's latest GitHub
   release. Refresh a stale one by following `.github/lib-reference-spec.md`.
   Not run on PRs, since it depends on other repos' releases.
+- `.github/dependabot.yml` — one grouped weekly PR into `dev` bumping
+  the workflows' actions, titled `ci:` and labeled `github actions`.
+  It can't see the CLI pin in `skill-lint.yml` or the SonarQube image
+  tag in `mcp/sonarqube.sh`; bump those by hand.
 - `.github/workflows/release-drafter.yml` +
   `.github/release-drafter.yml` — drafts a categorized changelog from
   merged PRs, visible in the GitHub Releases tab.

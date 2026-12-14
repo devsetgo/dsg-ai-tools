@@ -10,8 +10,8 @@ jobs:
   check-skills:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
       - run: python3 .github/scripts/check_skills.py
@@ -19,12 +19,12 @@ jobs:
   plugin:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       # Plugin commands make no model calls, so no API key is needed.
-      - run: npm install -g @anthropic-ai/claude-code
+      - run: npm install -g @anthropic-ai/claude-code@2.1.346
       - run: claude plugin validate --strict .
       - run: .github/scripts/test_install.sh
       - run: .github/scripts/test_tasks_context.sh

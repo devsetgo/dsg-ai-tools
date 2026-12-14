@@ -1,6 +1,6 @@
 ---
 name: pr-check
-description: Run a pre-PR standards review — test coverage gaps, security, documentation freshness, comment quality, schema-migration coverage, ignore-file hygiene, dependency audit, error handling, secrets/config drift, changelog freshness, and API contract breakage. Use before opening a PR. For cutting an actual release, use `release-check` instead.
+description: Run a pre-PR standards review — test coverage gaps, security, documentation freshness, comment quality, schema-migration coverage, ignore-file hygiene, dependency audit, error handling, secrets/config drift, changelog freshness, API contract breakage, and Docker/Kubernetes config. Use before opening a PR. For cutting an actual release, use `release-check` instead.
 ---
 
 # PR Readiness Check
@@ -101,13 +101,21 @@ and grep output out of this session.
     informational. `N/A` if the diff doesn't touch a public API/schema/
     library contract.
 
+13. **Docker config** — delegate to the `docker-check` skill, but only
+    when the diff touches a Dockerfile, compose file or `.dockerignore`.
+    Otherwise mark it `N/A` without starting the check.
+
+14. **Kubernetes config** — delegate to the `k8s-check` skill, but only
+    when the diff touches Kubernetes manifests, a Helm chart or
+    Kustomize files. Otherwise mark it `N/A` without starting the check.
+
 Once the PR is ready to commit, use the separate `commit` skill
 to draft the commit message/PR title — it's a drafting step, not a
 pass/fail item, so it isn't part of this checklist.
 
 ## Output format
 
-First, report each of the 12 items as one line: `PASS` / `FAIL` / `N/A`
+First, report each of the 14 items as one line: `PASS` / `FAIL` / `N/A`
 plus a one-sentence reason. This summary is printed to the conversation,
 not the task list file.
 
@@ -119,8 +127,9 @@ convention. Defer to a delegated check's own severity call when it makes
 one (e.g. `dep-check`'s vulnerability severity, `api-check`'s
 breaking/non-breaking classification); otherwise default by kind:
 secrets/security findings → `critical`, broken functionality or a breaking
-contract change → `high`, missing test coverage or error-handling gaps →
-`medium`, docs/comments/ignore-file hygiene → `low`.
+contract change → `high`, missing test coverage, error-handling gaps, or
+container/Kubernetes config issues → `medium`, docs/comments/ignore-file
+hygiene → `low`.
 
 After updating the file, stop — don't start fixing issues unless asked.
 Findings are meant to be worked through one at a time (with the user, or

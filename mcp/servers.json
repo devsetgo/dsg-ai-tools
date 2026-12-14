@@ -12,6 +12,19 @@
         "DSG_SONAR_ORG": "${user_config.sonar_org}",
         "DSG_SONAR_URL": "${user_config.sonar_url}"
       }
+    },
+    "dockerhub": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/mcp/dockerhub.sh",
+      "env": {
+        "DSG_DOCKERHUB_TOKEN": "${user_config.dockerhub_token}",
+        "DSG_DOCKERHUB_USER": "${user_config.dockerhub_username}"
+      }
+    },
+    "kubernetes": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/mcp/kubernetes.sh",
+      "env": {
+        "DSG_K8S_MODE": "${user_config.k8s_mode}"
+      }
     }
   }
 }

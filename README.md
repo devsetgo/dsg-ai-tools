@@ -62,9 +62,11 @@ or ever fails one.
 
 ## Connectors
 
-The plugin adds two MCP servers. Claude Code loads MCP tool definitions
+The plugin adds four MCP servers. Claude Code loads MCP tool definitions
 only when a task needs them, so they add little to a session that doesn't
-use them.
+use them. A server that can't start on a machine (no Docker, no
+kubeconfig) says why in `/mcp`, and the rest of the plugin is unaffected;
+turn off one you don't use there.
 
 ### GitHub
 
@@ -105,6 +107,39 @@ out of that file, leave `sonar_token` empty and export `SONARQUBE_TOKEN`
 (and `SONARQUBE_ORG` or `SONARQUBE_URL`) in your shell instead. Without a
 token, the server reports that it couldn't start; the rest of the plugin
 is unaffected.
+
+### Docker Hub
+
+Docker's Docker Hub MCP server (search images and tags, compare
+versions, list your repositories, find Docker Hardened Images), run as
+the `mcp/dockerhub` Docker image, pinned by digest in
+[mcp/dockerhub.sh](mcp/dockerhub.sh). It works without setup for public
+images. For your own and private repositories, set `dockerhub_token` (a
+Docker personal access token; read-only scope is enough unless you want
+it to create repositories) and `dockerhub_username` with
+`/plugin configure dsg-ai-tools@dsg-ai-tools`, or export `HUB_PAT_TOKEN`
+and `DOCKERHUB_USERNAME`.
+
+### Kubernetes
+
+The Kubernetes MCP server from the `containers` project (pods, events,
+logs, resources, Helm releases; works with OpenShift too), run with
+`npx` (or `uvx`) at the version pinned in
+[mcp/kubernetes.sh](mcp/kubernetes.sh). It uses your kubeconfig
+(`KUBECONFIG` or `~/.kube/config`) and its current context, so check
+which cluster that points at. `k8s_mode` in `/plugin configure` sets
+what it may do:
+
+| `k8s_mode` | Tools |
+|---|---|
+| `read-only` (default) | read and list only (16 tools) |
+| `no-delete` | also create and update (18) |
+| `full` | also delete (24) |
+
+Every mode refuses Secrets, so their values never reach the transcript.
+These modes are guardrails; the real limit is the RBAC of the identity
+in your kubeconfig, so for a shared or production cluster give it a
+read-only service account.
 
 ## Developing
 
@@ -186,9 +221,9 @@ fixing anything automatically.
 scoped to the current diff. Runs test coverage, security,
 correctness/simplification, documentation freshness, comment coverage,
 schema/migration coverage, ignore-file hygiene, dependency audit, error
-handling, secrets/config drift, changelog freshness, and API contract
-checks in one pass, delegating each to its own focused skill where one
-exists.
+handling, secrets/config drift, changelog freshness, API contract, and
+Docker/Kubernetes config checks in one pass, delegating each to its own
+focused skill where one exists.
 
 **[release-check](skills/release-check/SKILL.md)** — pre-release
 gate for the moment of cutting an actual release, distinct from
@@ -251,12 +286,26 @@ are reflected anywhere in the project's own standards docs (`CLAUDE.md`,
 `CONTRIBUTING.md`, a `docs/` folder). Ignores purely internal refactors
 with no externally-visible effect.
 
+**[docker-check](skills/docker-check/SKILL.md)** — reviews changed
+Dockerfiles, compose files and `.dockerignore`: `latest` or untagged base
+images, root users, secrets passed through `ARG`/`ENV` or copied in,
+layer order that reinstalls dependencies on every code change, and
+missing healthchecks. Uses `hadolint` and `docker compose config` when
+they're installed.
+
 **[error-check](skills/error-check/SKILL.md)** — flags swallowed
 exceptions (empty catches, bare `except: pass`), overly broad catches
 that absorb unrelated bugs, inconsistent logging between similar error
 paths, and error responses that leak internals (stack traces, SQL, file
 paths) to external callers. Leaves deliberate, documented pass-through
 alone.
+
+**[k8s-check](skills/k8s-check/SKILL.md)** — reviews changed Kubernetes
+manifests, Helm charts and Kustomize overlays, rendered first so it sees
+what will be applied: unpinned images, missing resource requests, limits
+and probes, root or privileged pods, plain-text secrets, and deprecated
+API versions. Uses `kubeconform` and `kube-linter` when they're
+installed, and never touches a cluster.
 
 **[secrets-check](skills/secrets-check/SKILL.md)** — scans the
 diff for hardcoded secrets/config values and checks for drift between an

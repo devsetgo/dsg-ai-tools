@@ -39,7 +39,8 @@ files; `.env.example`-style templates are fine.
 ## 2. See what's already connected
 
 Run `claude mcp list` (it also lists plugin servers such as
-`plugin:dsg-ai-tools:github` and `plugin:dsg-ai-tools:sonarqube`) and
+`plugin:dsg-ai-tools:github`, `plugin:dsg-ai-tools:sonarqube`,
+`plugin:dsg-ai-tools:dockerhub` and `plugin:dsg-ai-tools:kubernetes`) and
 read the project's `.mcp.json` if there is one. Don't suggest anything
 already connected; if a connected server is failing, report that
 instead.

@@ -1,0 +1,3 @@
+# k8s_mode = full: every tool, including deletes.
+read_only = false
+disable_destructive = false

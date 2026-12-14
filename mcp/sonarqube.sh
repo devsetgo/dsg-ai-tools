@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Launches SonarSource's SonarQube MCP server (Docker image mcp/sonarqube)
+# Launches SonarSource's SonarQube MCP server (Docker image
+# sonarsource/sonarqube-mcp:1.34.0.5518, pinned: bump the tag to update)
 # over stdio for the plugin's mcp/servers.json. Settings come from the plugin's
 # options (DSG_SONAR_* below), each falling back to the matching
 # SONARQUBE_* variable in your environment:
@@ -30,4 +31,4 @@ fi
 args=(-e SONARQUBE_TOKEN)
 [ -n "$org" ] && { export SONARQUBE_ORG="$org"; args+=(-e SONARQUBE_ORG); }
 [ -n "$url" ] && { export SONARQUBE_URL="$url"; args+=(-e SONARQUBE_URL); }
-exec docker run -i --rm --init "${args[@]}" "${DSG_SONAR_IMAGE:-mcp/sonarqube}"
+exec docker run -i --rm --init "${args[@]}" "${DSG_SONAR_IMAGE:-sonarsource/sonarqube-mcp:1.34.0.5518}"

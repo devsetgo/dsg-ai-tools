@@ -73,7 +73,7 @@ grep -qx 'SONARQUBE_TOKEN' "$WORK/docker-args" || fail "token not passed by name
 grep -qx 'SONARQUBE_TOKEN=s3cret' "$WORK/docker-env" || fail "token not in docker's environment"
 grep -qx 'SONARQUBE_ORG=acme' "$WORK/docker-env" || fail "org not passed"
 ! grep -q SONARQUBE_URL "$WORK/docker-args" || fail "empty url passed"
-grep -qx 'mcp/sonarqube' "$WORK/docker-args" || fail "default image not used"
+grep -qx 'sonarsource/sonarqube-mcp:1.34.0.5518' "$WORK/docker-args" || fail "default image not used"
 
 echo "== sonarqube: unset plugin options fall back to SONARQUBE_* variables"
 DSG_SONAR_TOKEN='${user_config.sonar_token}' DSG_SONAR_URL='${user_config.sonar_url}' \

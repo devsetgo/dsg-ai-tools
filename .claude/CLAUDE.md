@@ -80,9 +80,9 @@ belongs in the target project's own `CLAUDE.md`, not here.
   `plugin.json`'s `mcpServers`; not a root `.mcp.json`, which would also
   become this repo's own project MCP config), `github-headers.sh` (the
   GitHub server's `headersHelper`: reuses the user's GitHub login, stores
-  nothing), and `sonarqube.sh` (runs the `mcp/sonarqube` image; the token
-  comes from the sensitive `sonar_token` option and reaches docker by
-  name only). Claude Code passes neither plugin options nor a server's
+  nothing), and `sonarqube.sh` (runs the pinned `sonarsource/sonarqube-mcp`
+  image; the token comes from the sensitive `sonar_token` option and
+  reaches docker by name only). Claude Code passes neither plugin options nor a server's
   `env` block to an HTTP server's `headersHelper`, so GitHub settings are
   plain `DSG_GITHUB_*` env vars.
 - `.claude-plugin/` — `plugin.json` (its `version` must equal `VERSION`;

@@ -13,7 +13,10 @@ infra failure, and fixes what's actually broken.
 ## Before running
 
 1. Check for `gh` (GitHub CLI) and that it's authenticated (`gh auth
-   status`). If `gh` isn't installed, fall back to the REST API directly
+   status`). If `gh` isn't installed, use the GitHub MCP server's
+   Actions tools when they're available (the dsg-ai-tools plugin
+   provides one, authenticated with the user's existing GitHub login);
+   otherwise fall back to the REST API directly
    with `curl` against `api.github.com`, authenticated with a
    `GITHUB_TOKEN`/`GH_TOKEN` env var (same endpoints `gh` wraps under the
    hood) — don't ask the user to install anything just to answer "why did

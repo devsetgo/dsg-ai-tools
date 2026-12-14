@@ -117,7 +117,9 @@ DSG_MARKETPLACE_SOURCE=~/dsg-ai-tools ./install.sh
 For a one-off session instead, run `claude --plugin-dir ~/dsg-ai-tools`.
 Before a PR, run `claude plugin validate --strict .`,
 `python3 .github/scripts/check_skills.py`, and the tests in
-`.github/scripts/`. CI runs all of them.
+`.github/scripts/`. CI runs all of them, plus
+`check_token_budget.sh`, which fails if the plugin's always-on cost (what
+every session pays, mostly skill descriptions) exceeds its budget.
 
 ## Releases
 

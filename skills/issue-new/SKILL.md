@@ -18,8 +18,11 @@ the user to restate it.
 
 1. Confirm `gh` is installed and authenticated (`gh auth status`) and that
    `gh repo view` resolves — same GitHub-specific prerequisite as
-   `issue-todo`. If `gh` is missing or not authenticated, stop and
-   offer to save the drafted issue text to a file instead.
+   `issue-todo`. If `gh` is missing or not authenticated but the GitHub
+   MCP server's issue and label tools are available (the dsg-ai-tools
+   plugin provides one), use them for the same reads and writes, with the
+   same confirmation step. Otherwise stop and offer to save the drafted
+   issue text to a file instead.
 2. Read `gh label list --limit 200 --json name -q '.[].name'` once up
    front; reuse that list for the label matching below.
 3. Confirm there's an actual plan to draw from — a completed planning

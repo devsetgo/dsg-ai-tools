@@ -128,6 +128,10 @@ belongs in the target project's own `CLAUDE.md`, not here.
   file's "Written for version" is behind its library's latest GitHub
   release. Refresh a stale one by following `.github/lib-reference-spec.md`.
   Not run on PRs, since it depends on other repos' releases.
+- `.github/dependabot.yml` — one grouped weekly PR into `dev` bumping
+  the workflows' actions, titled `ci:` and labeled `github actions`.
+  It can't see the CLI pin in `skill-lint.yml` or the SonarQube image
+  tag in `mcp/sonarqube.sh`; bump those by hand.
 - `.github/workflows/release-drafter.yml` +
   `.github/release-drafter.yml` — drafts a categorized changelog from
   merged PRs, visible in the GitHub Releases tab.

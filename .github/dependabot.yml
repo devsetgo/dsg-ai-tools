@@ -1,0 +1,23 @@
+# Keeps the workflows' action versions current: one grouped PR a week,
+# into dev like every other change. The "ci:" title prefix and the
+# "github actions" label put these PRs in release-drafter.yml's
+# "GitHub Actions" category.
+#
+# Dependabot can't see the other two pins: the Claude Code CLI version
+# in skill-lint.yml and the SonarQube image tag in mcp/sonarqube.sh.
+# Bump those by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    labels:
+      - github actions
+    groups:
+      actions:
+        patterns:
+          - "*"

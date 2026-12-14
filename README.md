@@ -188,7 +188,8 @@ short and generic. Start a new session after installing, then run
 - **[in-progress](global/rules/in-progress.md)** — keep the plan,
   decisions, and next step for unfinished work under `## In progress` in
   `TODO_TASKS.md`, which the tasks-context hook loads at session
-  start.
+  start, and offer the `handoff` skill and a fresh session when a task
+  ends in a long one.
 
 ### Default sub-agent model (opt-in)
 
@@ -405,6 +406,13 @@ Claude Code's own recorded total as a cross-check. It ends with the few
 changes that would save the most. A bundled script does the counting,
 so the logs never enter your session, and nothing is sent anywhere.
 Prices live in `references/prices.json`, with their source and date.
+
+**[handoff](skills/handoff/SKILL.md)** — saves the work in flight (goal,
+what's done, decisions, facts the repo doesn't record, the next step) to
+`TODO_TASKS.md`'s `## In progress` section, checks it by running the
+tasks-context hook the way a new session would, then suggests `/clear`.
+The next session starts from that section instead of resending a long
+conversation on every turn, which is where most usage goes.
 
 ### Commit & release authoring
 

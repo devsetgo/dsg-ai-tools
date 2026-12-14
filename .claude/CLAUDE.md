@@ -145,8 +145,11 @@ belongs in the target project's own `CLAUDE.md`, not here.
   etc.) get autolabeled correctly regardless of branch name; see the
   `commit` skill for drafting those. Since Release Drafter v7 the
   autolabeler is a separate `release-drafter/autolabeler` action, run as
-  its own job on `pull_request_target` (including `edited`, so a retitle
-  relabels); the drafter job only runs on push to `main`. Keep the
+  its own job on `pull_request` (including `edited`, so a retitle
+  relabels), skipping fork PRs; the drafter job only runs on push to
+  `main`. Not `pull_request_target`: GitHub blocks it on public repos by
+  default, which shows only as a `startup_failure` (the reason is an
+  annotation on the run page). Keep the
   `title:` autolabeler rules — PRs here come from `dev`, so `branch:`
   rules alone never match.
 - Releases follow the same flow as the other devsetgo projects, with no

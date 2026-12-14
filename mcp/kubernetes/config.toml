@@ -1,0 +1,11 @@
+# Base settings for the Kubernetes MCP server; mcp/kubernetes.sh adds a
+# mode directory (no-delete/ or full/) on top when k8s_mode asks for one.
+read_only = true
+toolsets = ["core", "config", "helm"]
+
+# Never read Secrets, in any mode: their values would land in the
+# transcript.
+[[denied_resources]]
+group = ""
+version = "v1"
+kind = "Secret"

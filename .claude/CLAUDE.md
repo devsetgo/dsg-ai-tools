@@ -80,11 +80,15 @@ belongs in the target project's own `CLAUDE.md`, not here.
   `plugin.json`'s `mcpServers`; not a root `.mcp.json`, which would also
   become this repo's own project MCP config), `github-headers.sh` (the
   GitHub server's `headersHelper`: reuses the user's GitHub login, stores
-  nothing), and `sonarqube.sh` (runs the pinned `sonarsource/sonarqube-mcp`
-  image; the token comes from the sensitive `sonar_token` option and
-  reaches docker by name only). Claude Code passes neither plugin options nor a server's
-  `env` block to an HTTP server's `headersHelper`, so GitHub settings are
-  plain `DSG_GITHUB_*` env vars.
+  nothing), `sonarqube.sh` and `dockerhub.sh` (run pinned Docker images;
+  tokens come from sensitive plugin options and reach docker by name
+  only), and `kubernetes.sh` (runs the pinned `kubernetes-mcp-server`
+  via npx/uvx with `kubernetes/config.toml`: read-only, Secrets denied;
+  `k8s_mode` adds the `no-delete/` or `full/` drop-in). Claude Code
+  passes neither plugin options nor a server's `env` block to an HTTP
+  server's `headersHelper`, so GitHub settings are plain `DSG_GITHUB_*`
+  env vars. Every wrapper fails fast with a one-line reason (no token,
+  no Docker, no kubeconfig) rather than starting a broken server.
 - `.claude-plugin/` — `plugin.json` (its `version` must equal `VERSION`;
   the linter checks) and `marketplace.json` (plugin source `./`).
 - `VERSION` + `bumpcalver.toml` — the current release version and the
@@ -130,8 +134,9 @@ belongs in the target project's own `CLAUDE.md`, not here.
   Not run on PRs, since it depends on other repos' releases.
 - `.github/dependabot.yml` — one grouped weekly PR into `dev` bumping
   the workflows' actions, titled `ci:` and labeled `github actions`.
-  It can't see the CLI pin in `skill-lint.yml` or the SonarQube image
-  tag in `mcp/sonarqube.sh`; bump those by hand.
+  It can't see the other pins, so bump those by hand: the CLI in
+  `skill-lint.yml`, and the connector versions in `mcp/sonarqube.sh`,
+  `mcp/dockerhub.sh` (a digest) and `mcp/kubernetes.sh`.
 - `.github/workflows/release-drafter.yml` +
   `.github/release-drafter.yml` — drafts a categorized changelog from
   merged PRs, visible in the GitHub Releases tab.

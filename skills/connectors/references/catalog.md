@@ -6,8 +6,12 @@ take the current setup from the docs link (SKILL.md step 4); the "Kind"
 column is only a hint.
 
 Already provided by the dsg-ai-tools plugin, so never suggest adding
-them: **GitHub** (any GitHub repo) and **SonarQube**
-(`sonar-project.properties`, a Sonar scanner in CI).
+them: **GitHub** (any GitHub repo), **SonarQube**
+(`sonar-project.properties`, a Sonar scanner in CI), **Docker Hub**
+(Dockerfiles, compose files) and **Kubernetes** (manifests, Helm,
+Kustomize; any cluster, including the managed ones below). For those,
+point out setup the user hasn't done yet instead: a `dockerhub_token`
+for private repositories, or a kubeconfig.
 
 ## Trackers, docs and errors
 
@@ -29,6 +33,18 @@ them: **GitHub** (any GitHub repo) and **SonarQube**
 | `stripe` SDK, `STRIPE_*` vars | Stripe | https://docs.stripe.com/mcp | hosted, OAuth or restricted key |
 | Azure SDKs, .NET projects | Microsoft Learn docs | https://github.com/MicrosoftDocs/mcp | hosted, no auth |
 | `transformers`, `huggingface_hub`, `datasets` | Hugging Face | https://huggingface.co/docs/hub/agents-mcp | hosted, token optional |
+
+## Managed Kubernetes
+
+Suggest these only on top of the plugin's Kubernetes server, for what it
+can't do: the cloud's own cluster management, node pools, upgrades and
+cloud logs.
+
+| Signals | Connector | Docs | Kind |
+|---|---|---|---|
+| AKS: `az aks` in scripts, Bicep/Terraform `azurerm_kubernetes_cluster` | AKS MCP (Microsoft) | https://github.com/Azure/aks-mcp | local, Azure login |
+| GKE: `gcloud container` in scripts, Terraform `google_container_cluster` | GKE MCP (Google) | https://github.com/GoogleCloudPlatform/gke-mcp | local, gcloud login |
+| EKS: `eksctl` config, Terraform `aws_eks_cluster`, CDK `aws-eks` | Amazon EKS MCP (AWS) | https://awslabs.github.io/mcp/servers/eks-mcp-server | local, AWS credentials |
 
 ## Data and observability
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Exercises the MCP launch scripts in mcp/ with fake `gh` and `docker`
-# commands, so no network, GitHub login, or Docker is needed.
+# Exercises the MCP launch scripts in mcp/ with fake `gh`, `docker`,
+# `npx` and `uvx` commands, so no network, GitHub login, Docker, or
+# cluster is needed.
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -10,9 +11,12 @@ trap 'rm -rf "$WORK"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 GH="$REPO_DIR/mcp/github-headers.sh"
 SONAR="$REPO_DIR/mcp/sonarqube.sh"
+HUB="$REPO_DIR/mcp/dockerhub.sh"
+K8S="$REPO_DIR/mcp/kubernetes.sh"
 mkdir -p "$WORK/bin" "$WORK/home"
 unset GITHUB_TOKEN GH_TOKEN GH_CONFIG_DIR XDG_CONFIG_HOME DSG_GITHUB_TOOLSETS DSG_GITHUB_READONLY
 unset SONARQUBE_TOKEN SONARQUBE_ORG SONARQUBE_URL DSG_SONAR_TOKEN DSG_SONAR_ORG DSG_SONAR_URL DSG_SONAR_IMAGE
+unset HUB_PAT_TOKEN DOCKERHUB_USERNAME DSG_DOCKERHUB_TOKEN DSG_DOCKERHUB_USER DSG_DOCKERHUB_IMAGE KUBECONFIG DSG_K8S_MODE
 export HOME="$WORK/home" PATH="$WORK/bin:/usr/bin:/bin"
 
 # fake gh: FAKE_GH=ok prints a token; FAKE_GH=old mimics a gh without
@@ -29,9 +33,13 @@ SH
 cat > "$WORK/bin/docker" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$WORK_DIR/docker-args"
-env | grep -E '^SONARQUBE_' | sort > "$WORK_DIR/docker-env"
+env | grep -E '^(SONARQUBE_|HUB_PAT_TOKEN)' | sort > "$WORK_DIR/docker-env"
 SH
-chmod +x "$WORK/bin/gh" "$WORK/bin/docker"
+# fake npx and uvx: record which ran and with what args.
+for tool in npx uvx; do
+  printf '#!/usr/bin/env bash\necho %s > "$WORK_DIR/runner"\nprintf "%%s\\n" "$@" > "$WORK_DIR/runner-args"\n' "$tool" > "$WORK/bin/$tool"
+done
+chmod +x "$WORK/bin/gh" "$WORK/bin/docker" "$WORK/bin/npx" "$WORK/bin/uvx"
 export WORK_DIR="$WORK"
 
 echo "== github: token from GITHUB_TOKEN, then GH_TOKEN"
@@ -81,10 +89,60 @@ DSG_SONAR_TOKEN='${user_config.sonar_token}' DSG_SONAR_URL='${user_config.sonar_
 grep -qx 'SONARQUBE_TOKEN=envtok' "$WORK/docker-env" || fail "env token fallback"
 grep -qx 'SONARQUBE_URL=https://sonar.example.test' "$WORK/docker-env" || fail "env url fallback"
 
+echo "== dockerhub: token passed by name, username as a server argument"
+DSG_DOCKERHUB_TOKEN=dckr_s3cret DSG_DOCKERHUB_USER=some.user "$HUB"
+grep -qx 'HUB_PAT_TOKEN' "$WORK/docker-args" || fail "hub token not passed by name"
+! grep -q dckr_s3cret "$WORK/docker-args" || fail "hub token value on docker's command line"
+grep -qx 'HUB_PAT_TOKEN=dckr_s3cret' "$WORK/docker-env" || fail "hub token not in docker's environment"
+grep -qx -- '--username=some.user' "$WORK/docker-args" || fail "username not passed"
+grep -qx -- '--transport=stdio' "$WORK/docker-args" || fail "not stdio"
+grep -q '^mcp/dockerhub@sha256:' "$WORK/docker-args" || fail "default image not pinned by digest"
+
+echo "== dockerhub: no token runs anonymously; bad username refused"
+DSG_DOCKERHUB_TOKEN='${user_config.dockerhub_token}' DSG_DOCKERHUB_USER='${user_config.dockerhub_username}' "$HUB"
+! grep -q HUB_PAT_TOKEN "$WORK/docker-args" || fail "empty token passed"
+! grep -q -- '--username' "$WORK/docker-args" || fail "empty username passed"
+HUB_PAT_TOKEN=envtok DOCKERHUB_USERNAME=envuser "$HUB"
+grep -qx 'HUB_PAT_TOKEN=envtok' "$WORK/docker-env" || fail "env token fallback"
+grep -qx -- '--username=envuser' "$WORK/docker-args" || fail "env username fallback"
+! DSG_DOCKERHUB_USER='x --privileged' "$HUB" >"$WORK/out" 2>&1 || fail "accepted a bad username"
+grep -q "invalid username" "$WORK/out" || fail "no username message"
+
+echo "== kubernetes: read-only by default, mode directories otherwise"
+mkdir -p "$HOME/.kube" && : > "$HOME/.kube/config"
+DSG_K8S_MODE='${user_config.k8s_mode}' "$K8S"
+[ "$(cat "$WORK/runner")" = npx ] || fail "npx not used"
+grep -qx 'kubernetes-mcp-server@[0-9.]*' "$WORK/runner-args" || fail "version not pinned"
+grep -qx "$REPO_DIR/mcp/kubernetes/config.toml" "$WORK/runner-args" || fail "base config not passed"
+! grep -q -- '--config-dir' "$WORK/runner-args" || fail "read-only added a mode dir"
+for m in no-delete full; do
+  DSG_K8S_MODE=$m "$K8S"
+  grep -qx "$REPO_DIR/mcp/kubernetes/$m" "$WORK/runner-args" || fail "$m dir not passed"
+  [ -f "$REPO_DIR/mcp/kubernetes/$m/mode.toml" ] || fail "$m/mode.toml missing"
+done
+grep -qx 'read_only = true' "$REPO_DIR/mcp/kubernetes/config.toml" || fail "base config not read-only"
+grep -qx 'kind = "Secret"' "$REPO_DIR/mcp/kubernetes/config.toml" || fail "Secrets not denied"
+
+echo "== kubernetes: bad mode, missing kubeconfig, uvx fallback, no runner"
+! DSG_K8S_MODE=yolo "$K8S" >"$WORK/out" 2>&1 || fail "accepted an unknown mode"
+grep -q "unknown k8s_mode" "$WORK/out" || fail "no mode message"
+! KUBECONFIG="$WORK/nope" "$K8S" >"$WORK/out" 2>&1 || fail "ran without a kubeconfig"
+grep -q "no kubeconfig" "$WORK/out" || fail "no kubeconfig message"
+# Only the fakes plus what they need, so a real npx/uvx on the runner is never found.
+mkdir -p "$WORK/core" && ln -s "$(command -v dirname)" "$(command -v bash)" "$WORK/core/"
+rm "$WORK/bin/npx"
+PATH="$WORK/bin:$WORK/core" /bin/bash "$K8S"
+[ "$(cat "$WORK/runner")" = uvx ] || fail "uvx fallback not used"
+rm "$WORK/bin/uvx"
+! PATH="$WORK/bin:$WORK/core" /bin/bash "$K8S" >"$WORK/out" 2>&1 || fail "ran without npx or uvx"
+grep -q "needs npx" "$WORK/out" || fail "no runner message"
+
 echo "== sonarqube: no token, or no docker, fails with a message"
 ! DSG_SONAR_TOKEN='${user_config.sonar_token}' "$SONAR" >"$WORK/out" 2>&1 || fail "ran without a token"
 grep -q "no token" "$WORK/out" || fail "no token message"
 rm "$WORK/bin/docker"
+! DSG_DOCKERHUB_TOKEN=t PATH="$WORK/bin" /bin/bash "$HUB" >"$WORK/out" 2>&1 || fail "hub ran without docker"
+grep -q "docker not found" "$WORK/out" || fail "no hub docker message"
 ! DSG_SONAR_TOKEN=t PATH="$WORK/bin" /bin/bash "$SONAR" >"$WORK/out" 2>&1 || fail "ran without docker"
 grep -q "docker not found" "$WORK/out" || fail "no docker message"
 

@@ -1,0 +1,3 @@
+# k8s_mode = no-delete: create and update, but no deletes.
+read_only = false
+disable_destructive = true

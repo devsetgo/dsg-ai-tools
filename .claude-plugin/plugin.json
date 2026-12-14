@@ -1,7 +1,7 @@
 {
   "name": "dsg-ai-tools",
   "version": "2026.12.14.1",
-  "description": "DevSetGo's Claude Code toolkit: pre-PR and pre-release review gates, focused code checks, CI and Sonar backlog fixers, commit and issue helpers, devcontainer setup, and cost-aware global rules, installed once for every project.",
+  "description": "DevSetGo's Claude Code toolkit: pre-PR and pre-release review gates, focused code checks, CI and Sonar backlog fixers, commit and issue helpers, devcontainer setup, GitHub, SonarQube, Docker Hub and Kubernetes connectors, and cost-aware global rules, installed once for every project.",
   "author": {
     "name": "devsetgo",
     "url": "https://github.com/devsetgo"
@@ -15,7 +15,9 @@
     "release",
     "sonarqube",
     "github-actions",
-    "devcontainer"
+    "devcontainer",
+    "docker",
+    "kubernetes"
   ],
   "mcpServers": "./mcp/servers.json",
   "userConfig": {
@@ -37,6 +39,25 @@
       "title": "SonarQube server URL",
       "description": "Base URL of a self-hosted SonarQube server. Leave empty for SonarQube Cloud.",
       "default": ""
+    },
+    "dockerhub_token": {
+      "type": "string",
+      "title": "Docker Hub access token",
+      "description": "Personal access token for the Docker Hub MCP server. Leave empty to search and read public images only, or to use HUB_PAT_TOKEN from your environment.",
+      "sensitive": true,
+      "required": false
+    },
+    "dockerhub_username": {
+      "type": "string",
+      "title": "Docker Hub username",
+      "description": "The Docker Hub user that owns the access token.",
+      "default": ""
+    },
+    "k8s_mode": {
+      "type": "string",
+      "title": "Kubernetes MCP mode",
+      "description": "read-only (default), no-delete (create and update, no deletes), or full. Secrets are never read in any mode.",
+      "default": "read-only"
     }
   }
 }

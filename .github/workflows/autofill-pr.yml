@@ -42,7 +42,7 @@ jobs:
       # see devsetgo/ai-pr-assistant's action.yml for the full list.
       - name: Autofill PR title, description, and labels
         continue-on-error: true
-        uses: devsetgo/ai-pr-assistant@26.10.31-001
+        uses: devsetgo/ai-pr-assistant@26.12.06-003
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           openai_api_key: ${{ secrets.OPENAI_API_KEY }}

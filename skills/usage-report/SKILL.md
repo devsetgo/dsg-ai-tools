@@ -1,6 +1,6 @@
 ---
 name: usage-report
-description: Report Claude Code token use and API-equivalent cost from local session logs, by project, model, session, sub-agent and skill, with the biggest savings to make. Use to see where usage goes or to check that cost controls work.
+description: Report Claude Code token use and API-equivalent cost from local session logs, by project, model, session, sub-agent and skill, with the biggest savings to make, and set a project's default models. Use to see where usage goes, to check that cost controls work, or to pick models per project.
 ---
 
 # Usage Report
@@ -33,6 +33,9 @@ or `~/.claude`). Nothing is sent anywhere.
    one names the line of the report that supports it (a session, a
    share, a number) and says what to do. Use the signals below, and
    skip any that the numbers don't support.
+5. If the user asks for a project's default models, or a recommendation
+   calls for them, set them as described in
+   [Per-project models](#per-project-models).
 
 ## Reading the report
 
@@ -63,6 +66,48 @@ or `~/.claude`). Nothing is sent anywhere.
   keep, such as compaction summaries, so it reads high for sessions
   that compacted often. Mention a large gap only if it changes a
   recommendation.
+
+## Per-project models
+
+Two settings choose a project's models:
+
+- `model`: the main session's model.
+- `env.CLAUDE_CODE_SUBAGENT_MODEL`: the model for sub-agents that don't
+  name one. A model named per call or in an agent's definition still
+  wins, so forked `*-check` skills keep `model: sonnet`. It doesn't
+  change the built-in Explore and Plan agents, and forks always use the
+  main model.
+
+1. Base the proposal on the project's row in "Models by project" (run
+   with `--project <text in its path>` if it isn't listed). Suggest
+   aliases (`opus`, `sonnet`, `haiku`), which follow new releases,
+   rather than dated model IDs.
+   - Main session: keep `opus` for design, debugging and unfamiliar
+     code. Suggest `sonnet` for a project whose work is mostly routine,
+     such as docs, small edits or config.
+   - Sub-agents: `sonnet` by default, or `haiku` when delegated work there
+     is purely mechanical. Suggest one when "Delegated" is low, so
+     delegating becomes cheap.
+2. Show the user the values and the file before writing anything. The
+   file is `<project>/.claude/settings.local.json`, which is personal and
+   not committed. Use the shared `.claude/settings.json` only if the user
+   asks to set the models for everyone on the project.
+3. Write each approved value with the plugin's settings helper. It
+   changes only the named key and leaves a file it can't parse
+   untouched (exit 3):
+
+   ```sh
+   python3 <this skill's directory>/../../scripts/settings_json.py set <project>/.claude/settings.local.json model '"sonnet"'
+   python3 <this skill's directory>/../../scripts/settings_json.py set <project>/.claude/settings.local.json env.CLAUDE_CODE_SUBAGENT_MODEL '"haiku"'
+   ```
+
+   `unset <file> <key>` removes a setting again. If you write
+   `settings.local.json`, check that git ignores it (`git check-ignore`).
+   If it doesn't, add it to `.gitignore`.
+4. Say that the change applies from the next session in that project.
+   `/model` or `--model` still overrides it for one session. Local
+   settings override the shared project file, which overrides
+   `~/.claude/settings.json`.
 
 ## Limits
 

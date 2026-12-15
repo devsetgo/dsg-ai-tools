@@ -95,11 +95,15 @@ def check(cfg):
     expect("claude code total", data["claude_code_total"], 1.5)
     if data["total"]["calls"] != 6:
         failures.append(f"calls: got {data['total']['calls']}, want 6 (duplicate or old record counted?)")
+    pm = data["project_models"]["/work/proj-a"]
+    expect("project main opus", pm["main"]["claude-opus-5-5"], round(opus + fast, 4))
+    expect("project sub sonnet", pm["sub"]["claude-sonnet-5-5"], round(skill + agent, 4))
     if data["unknown_models"] != {"claude-future-9": 1}:
         failures.append(f"unknown models: {data['unknown_models']}")
 
     md = run()
-    for needle in ("Test session (proj-a)", "dsg-ai-tools:commit", "Unpriced models", "Cost by token type"):
+    for needle in ("Test session (proj-a)", "dsg-ai-tools:commit", "Unpriced models", "Cost by token type",
+                   "Models by project", "sonnet-5-5 100%"):
         if needle not in md:
             failures.append(f"markdown report lacks {needle!r}")
     if "No Claude Code usage found" not in run("--project", "nothing-matches"):

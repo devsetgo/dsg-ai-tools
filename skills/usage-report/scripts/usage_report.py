@@ -165,6 +165,8 @@ def collect(args, prices):
     data = {
         "total": Bucket(),
         "project": collections.defaultdict(Bucket),
+        # cwd -> "main"/"sub" -> model -> cost: for per-project model defaults
+        "project_models": collections.defaultdict(lambda: {"main": collections.Counter(), "sub": collections.Counter()}),
         "model": collections.defaultdict(Bucket),
         "where": collections.defaultdict(Bucket),
         "skill": collections.defaultdict(Bucket),
@@ -233,6 +235,7 @@ def collect(args, prices):
                 data["total"].add(cost, tok)
                 data["project"][cwd].add(cost, tok, sid)
                 data["model"][model].add(cost, tok)
+                data["project_models"][cwd]["main" if where == "main" else "sub"][model] += sum(cost.values())
                 data["where"][{"main": "main session", "skill": "forked skills", "agent": "sub-agents"}[where]].add(cost, tok)
                 if where == "skill":
                     data["skill"][label].add(cost, tok, run)
@@ -321,6 +324,22 @@ def report(data, args):
     lines += table("By model", rows(data["model"], extra=lambda k, b: [fmt_tok(b.tok["output"])]),
                    ["Model", "Cost", "Share", "Calls", "Output"])
     lines += table("Where it ran", rows(data["where"]), ["Context", "Cost", "Share", "Calls"])
+
+    def mix(costs):
+        total = sum(costs.values())
+        if not total:
+            return "-"
+        return ", ".join(f"{m.removeprefix('claude-')} {c / total:.0%}" for m, c in costs.most_common(3) if c)
+
+    top_projects = sorted(data["project"].items(), key=lambda kv: -kv[1].cost)[: args.top]
+    model_rows = []
+    for cwd, b in top_projects:
+        pm = data["project_models"][cwd]
+        sub_cost = sum(pm["sub"].values())
+        model_rows.append([short_path(cwd), mix(pm["main"]), mix(pm["sub"]),
+                           f"{sub_cost / b.cost:.0%}" if b.cost else "-"])
+    lines += table("Models by project (share of cost)", model_rows,
+                   ["Project", "Main session", "Sub-agents and forked skills", "Delegated"])
     if data["skill"]:
         lines += table(
             "Forked skills",
@@ -382,6 +401,8 @@ def main():
                         "cost_by_type": {x: round(v, 4) for x, v in t.kind_cost.items()}}
         out["claude_code_total"] = round(sum(data["cc_cost"].get(s, 0.0) for s in data["session"]), 4)
         out["unknown_models"] = dict(data["unknown_models"])
+        out["project_models"] = {cwd: {w: {m: round(c, 4) for m, c in pm[w].items()} for w in ("main", "sub")}
+                                 for cwd, pm in data["project_models"].items()}
         json.dump(out, sys.stdout, indent=2)
         print()
     else:

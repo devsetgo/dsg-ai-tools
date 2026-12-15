@@ -1,0 +1,24 @@
+name: pins
+
+# Weekly: fail when a hand-maintained pin (the Claude Code CLI in
+# skill-lint.yml, the connector versions in mcp/) is behind upstream, so
+# the failure notification prompts a bump. Dependabot covers only the
+# actions. Not run on PRs: it depends on upstream releases, not on the
+# change under review.
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - run: python3 .github/scripts/check_pins.py

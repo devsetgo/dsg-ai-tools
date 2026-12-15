@@ -5,7 +5,8 @@
 #
 # Dependabot can't see the other pins: the Claude Code CLI version in
 # skill-lint.yml and the connector versions in mcp/sonarqube.sh,
-# mcp/dockerhub.sh and mcp/kubernetes.sh. Bump those by hand.
+# mcp/dockerhub.sh and mcp/kubernetes.sh. The weekly pins workflow
+# (check_pins.py) fails when one is behind; bump those by hand.
 version: 2
 updates:
   - package-ecosystem: github-actions

@@ -138,6 +138,11 @@ belongs in the target project's own `CLAUDE.md`, not here.
   It can't see the other pins, so bump those by hand: the CLI in
   `skill-lint.yml`, and the connector versions in `mcp/sonarqube.sh`,
   `mcp/dockerhub.sh` (a digest) and `mcp/kubernetes.sh`.
+- `.github/workflows/pins.yml` — weekly (and on demand), runs
+  `check_pins.py`: fails when one of those hand pins is behind upstream
+  (npm `latest`; for a Docker image, a different digest from its
+  `latest` tag). It reads each pin from the file that holds it, so a
+  new hand pin only needs a line in its `CHECKS` list. Not run on PRs.
 - `.github/workflows/release-drafter.yml` +
   `.github/release-drafter.yml` — drafts a categorized changelog from
   merged PRs, visible in the GitHub Releases tab.

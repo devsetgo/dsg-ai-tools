@@ -209,6 +209,16 @@ main model. It's off unless you set it, because a model preference is
 personal. Re-running `install.sh` without the variable leaves an existing
 value alone, and `DSG_SUBAGENT_MODEL=unset ./install.sh` removes it.
 
+### Models per project
+
+To give one project its own models, ask the `usage-report` skill: it
+shows which models each project uses and, once you approve, writes
+`model` (the main session) and `env.CLAUDE_CODE_SUBAGENT_MODEL` (the
+sub-agent default) to that project's `.claude/settings.local.json`.
+That file is personal and not committed. Project settings take precedence over
+`~/.claude/settings.json`, so this also overrides `DSG_SUBAGENT_MODEL`
+for that project.
+
 ## Skills
 
 ### Gates
@@ -403,7 +413,8 @@ Code's tokens go on this machine, from its own session logs: estimated
 API-equivalent cost by project, model, session, sub-agent and forked
 skill, cost by token type (cache reads, cache writes, output), and
 Claude Code's own recorded total as a cross-check. It ends with the few
-changes that would save the most. A bundled script does the counting,
+changes that would save the most, and can set a project's default
+models ([Models per project](#models-per-project)). A bundled script does the counting,
 so the logs never enter your session, and nothing is sent anywhere.
 Prices live in `references/prices.json`, with their source and date.
 

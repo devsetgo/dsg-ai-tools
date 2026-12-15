@@ -26,58 +26,37 @@ infra failure, and fixes what's actually broken.
    (`.github/workflows/*.yml`) — if there are none, this skill doesn't
    apply.
 
-## Scope
+## Triage in a sub-agent
 
-Default to the current branch. If it has an open PR, `gh pr checks`
-gives the most direct pass/fail table per check; otherwise use
-`gh run list --branch <branch> --limit 20 --json
-databaseId,name,status,conclusion,headBranch,event,createdAt` and filter
-to `conclusion == "failure"`. Consider only completed runs, and only
-the most recent run per workflow on the branch head — an older failure
-already superseded by a later green run of the same workflow isn't a
-current failure. Accepts an optional scope argument for a
-different branch, a specific run ID, or `all` for every workflow's most
-recent run regardless of branch.
+Failed-run logs are long, and anything read here is resent on every
+later turn. So the fetching and classifying run in a sub-agent on a
+cheaper model, and only its short report comes back.
 
-## Pulling the actual error, not the whole log
+1. Work out the inputs:
+   - `access`: `gh`, `mcp` or `rest`, from "Before running"
+   - `scope`: the current branch by default; the user may give another
+     branch, a run ID, or `all` (every workflow's most recent run)
+   - `pr`: the branch's open PR number, if there is one
+2. Start one sub-agent with the Agent tool, `model: sonnet`, and this
+   prompt: "Follow the spec in `<this skill's directory>/references/triage.md`.
+   Arguments: repo=<path> access=<…> scope=<…> pr=<n or none>." Wait for
+   it; it reads the logs so this session doesn't.
+3. Take its report as the worklist: each failure with its category,
+   runs and jobs, the repro command, the file and line, and the error
+   excerpt. Don't re-read the full logs here to double-check it; if one
+   entry is unclear, read just that job's failed log.
 
-For each failing run, use `gh run view <id> --log-failed` — it returns
-only the failed step's output, not the entire (often huge) log. Within
-that, look for GitHub's own error annotations (`##[error]` lines) first;
-they mark the actual failure point. Include a few lines of surrounding
-context (the actual assertion, stack trace, or compiler error), not the
-whole step output — a wall of build/setup noise around one real error
-line isn't useful to show or to act on.
+If the Agent tool isn't available, follow the spec yourself, keeping
+only the excerpts it describes.
 
-If `gh` isn't available, the REST API equivalent is
-`GET /repos/{owner}/{repo}/actions/runs/{run_id}/jobs` for job/step
-status, then `GET /repos/{owner}/{repo}/actions/jobs/{job_id}/logs` for
-the raw log text (same filtering approach applies). The logs endpoint
-returns a redirect, so follow it (`curl -L`). Derive `{owner}/{repo}`
-from `git remote get-url origin`.
-
-## Classifying each failure
-
-- **Flaky / infra** — a transient network error, a runner timeout or
-  OOM, an external service outage, a rate limit, or a test that's known
-  to be nondeterministic. These don't need a code fix — recommend
-  re-running the job (`gh run rerun <id> --failed`) rather than treating
-  the symptom as a bug. Re-running is outward-facing, so ask the user
-  before doing it. Don't guess "flaky" just because a fix isn't
-  obvious; only call it that when the error itself is infra-shaped
-  (timeout, connection reset, "runner out of disk," a dependency
-  registry 503, etc.), or the same job has intermittently passed on
-  identical code before.
-- **Real failure** — everything else: a test assertion that's actually
-  wrong, a lint/type error, a build/compile failure, a missing
-  dependency, a broken config. Classify by what kind it is, since that
-  determines the fix.
+A flaky or infra failure needs no code fix: recommend re-running the
+job (`gh run rerun <id> --failed`). Re-running is outward-facing, so ask
+the user first.
 
 ## Fixing real failures, in batches
 
-Reproduce the failure locally first, using the exact command the
-workflow step runs (read the `run:` line from the relevant job in
-`.github/workflows/*.yml`) — that feedback loop is much faster than
+Reproduce the failure locally first, using the repro command from the
+triage report (the step's `run:` line) — that feedback loop is much faster than
 pushing and waiting for CI to re-run for every attempted fix. Commit
 fixes locally once the repro is clean, and ask the user before every
 push — an explicit yes each time, like `commit`.

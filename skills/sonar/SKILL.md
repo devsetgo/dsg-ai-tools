@@ -58,42 +58,40 @@ nothing.
    `sonar.host.url` says otherwise (self-hosted SonarQube). SonarCloud
    requests need an `organization` param; self-hosted requests don't.
 
-## Fetching issues
+## Triage in a sub-agent
 
-With the MCP tools, search issues and hotspots separately, with the same
-scope (branch or pull request) and the same `resolved=false`/
-`TO_REVIEW` filters as the API calls below. Without them, use
-`GET /api/issues/search` (paginate with `p`/`ps`, max `ps=500` per
-page) filtered to `resolved=false`, scoped with `componentKeys` + the
-target `branch` (omit `branch` entirely for the main/default baseline —
-passing it is what makes this branch-scoped instead of whole-app).
+Issue lists and the code behind them are long, and anything read here is
+resent on every later turn. So the fetching and classifying run in a
+sub-agent on a cheaper model, and only its short report comes back.
 
-Also query `/api/hotspots/search` separately (it takes `projectKey`
-plus `branch` or `pullRequest`, not `componentKeys`) — Security Hotspots use a
-different status model (`TO_REVIEW`/`REVIEWED`, resolution `SAFE`/
-`FIXED`) and a different endpoint from regular issues; don't lump them
-into the same request or the same classification pass.
+1. Start one sub-agent with the Agent tool, `model: sonnet`, and this
+   prompt: "Follow the spec in `<this skill's directory>/references/triage.md`.
+   Arguments: repo=<path> project=<key> host=<url> org=<org or none>
+   scope=<branch=…|pullRequest=…|main> access=<mcp|token>
+   [token-var=<name>] [filter=<…>]." Pass `access=mcp` only if the
+   SonarQube MCP tools are available in this session; a sub-agent gets
+   the same tools.
+2. Take its report as the worklist: real issues in priority order,
+   hotspots, and false-positive candidates, each with a reason. If the
+   scope had no analysis, offer the main baseline, as in Scope.
+3. Check each false-positive candidate yourself before proposing it:
+   open the flagged lines and confirm the reason holds. The bar is the
+   one in "Classifying": when unsure, it's real.
 
-Authenticate with HTTP Basic auth, the token as username, empty password:
-`curl -u "$SONAR_TOKEN:" ...`.
+If the Agent tool isn't available, follow the spec yourself.
 
-## Classifying each issue
-
-For every open issue/hotspot, decide:
+## Classifying
 
 - **False positive** — the rule's stated concern genuinely doesn't apply
-  given context Sonar's static analysis can't see: e.g. a security
-  hotspot on input already sanitized by a vetted helper a few lines up, a
-  cognitive-complexity flag on a dispatch table that's exhaustive by
-  necessity and wouldn't get clearer split apart, a duplication flag on
-  blocks that look similar but evolve independently (merging them would
-  add unwanted coupling). Being inconvenient to fix is never sufficient
+  given context Sonar's static analysis can't see (input sanitized by a
+  vetted helper, an exhaustive dispatch table, look-alike blocks that
+  evolve independently). Being inconvenient to fix is never sufficient
   justification by itself — when genuinely unsure, treat it as real and
   put it on the worklist instead of dismissing it.
-- **Real issue** — everything else. Classify by Sonar's own type (`BUG`,
-  `VULNERABILITY`, `CODE_SMELL`) or hotspot category; that's what
-  determines the fix shape (a bug needs a logic fix, a code smell needs a
-  refactor, a vulnerability needs the unsafe pattern actually removed).
+- **Real issue** — everything else. Sonar's own type (`BUG`,
+  `VULNERABILITY`, `CODE_SMELL`) or hotspot category determines the fix
+  shape: a bug needs a logic fix, a code smell a refactor, a
+  vulnerability the unsafe pattern actually removed.
 
 Present the false-positive list to the user before dismissing anything —
 dismissing changes shared state visible to the whole team on Sonar's
@@ -101,7 +99,8 @@ dashboard, so this needs confirmation, not a silent auto-dismiss. On
 confirmation: dismiss via `POST /api/issues/do_transition`
 (`transition=falsepositive` or `wontfix`, whichever fits; `accept` on
 newer SonarQube servers, 10.x+) and leave a
-comment via `POST /api/issues/add_comment` explaining why — a future
+comment via `POST /api/issues/add_comment` explaining why
+(authenticate with `curl -u "$SONAR_TOKEN:"`, the token as username) — a future
 reader (human or the next analysis run) needs the reasoning, not just a
 status flip. For hotspots, use `POST /api/hotspots/change_status` with
 `hotspot=<key>&status=REVIEWED&resolution=SAFE` plus `comment=`

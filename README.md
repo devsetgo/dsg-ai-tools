@@ -388,6 +388,20 @@ when the folder name is over that variable's 64-character limit).
 Optionally migrates data out of the current container first, and ends
 with an acceptance checklist.
 
+### Across repos
+
+**[fleet](skills/fleet/SKILL.md)** — works across every repo a hub
+repo's `repos.yml` lists (name, GitHub `owner/name`, local clone, Python
+version, which fleet repos it uses), so no repo names live in the
+plugin. One skill with subcommands, so it costs one description.
+`dependabot` counts open Dependabot PRs per repo, starts a `sonnet`
+sub-agent for each repo that has some, and reports one table: ready,
+ready with a major jump (with what its release notes say breaks),
+red (with the triaged error), pending, conflicting or blocked. Green
+ones are merged one at a time on your OK, and red ones get a re-run, a
+rebase or a fix on its own branch and PR, also on your OK. `rollout`
+and `drift` are planned.
+
 ### Libraries, connectors and usage
 
 **[devsetgo-libs](skills/devsetgo-libs/SKILL.md)** — version-checked

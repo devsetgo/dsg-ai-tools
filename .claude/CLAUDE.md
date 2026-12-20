@@ -169,7 +169,7 @@ belongs in the target project's own `CLAUDE.md`, not here.
 
   Installs track `main`: marketplace auto-update installs a new version
   once a bumped `plugin.json` reaches it.
-- `.github/workflows/autofill-pr.yml` — runs `devsetgo/ai-pr-assistant`
+- `.github/workflows/ai_pr_assistant.yml` — runs `devsetgo/ai-pr-assistant`
   (OpenAI, `OPENAI_API_KEY` repo secret) to fill in PR descriptions
   ("smart": keeps a good one, extends or replaces a thin one), titles,
   labels, and breaking-change flags. It's tuned not to fight Release
@@ -179,7 +179,9 @@ belongs in the target project's own `CLAUDE.md`, not here.
   Drafter's category labels and are only added to an unlabeled PR, and
   the action's `breaking-change` label is mapped in
   `release-drafter.yml`. Keep those in sync if either side's labels
-  change. No secret set = silent no-op, not a failure.
+  change. It follows the fleet's standard ai-pr-assistant workflow
+  (pinned release tag, no `continue-on-error`) except for those three
+  inputs, which are marked in the file.
 - Workflow: changes go on `dev`, opened as a PR into `main` (see
   `pr-check`/`release-check` for the review gates to run against
   that PR before merging).

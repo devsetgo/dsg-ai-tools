@@ -1,24 +1,23 @@
-# Keeps the workflows' action versions current: one grouped PR a week,
-# into dev like every other change. The "ci:" title prefix and the
-# "github actions" label put these PRs in release-drafter.yml's
-# "GitHub Actions" category.
-#
-# Dependabot can't see the other pins: the Claude Code CLI version in
-# skill-lint.yml and the connector versions in mcp/sonarqube.sh,
-# mcp/dockerhub.sh and mcp/kubernetes.sh. The weekly pins workflow
-# (check_pins.py) fails when one is behind; bump those by hand.
+# Dependabot: the fleet standard (devsetgo/fleet). Weekly on Saturday,
+# one grouped PR per ecosystem for minor+patch updates, majors on their own.
+# Labels on new ecosystems are Dependabot's defaults.
 version: 2
 updates:
-  - package-ecosystem: github-actions
-    directory: /
-    target-branch: dev
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "dev"
     schedule:
-      interval: weekly
-    commit-message:
-      prefix: ci
+      interval: "weekly"
+      day: "saturday"
+      time: "04:00"
+      timezone: "America/New_York"
     labels:
-      - github actions
+      - "github actions"
+    commit-message:
+      prefix: "ci(deps)"
     groups:
-      actions:
-        patterns:
-          - "*"
+      github-actions-minor-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"

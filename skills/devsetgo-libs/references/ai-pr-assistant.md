@@ -11,7 +11,7 @@ A Docker-based GitHub Action that reads a pull request's diff and uses an LLM (O
 Look in `.github/workflows/*.yml` for a step like:
 
 ```yaml
-- uses: devsetgo/ai-pr-assistant@26.10.31-001   # a release tag, or @main
+- uses: devsetgo/ai-pr-assistant@v26.12.06-003   # a release tag, or @main
 ```
 
 It was previously published as `devsetgo/openai-pr-description` (GitHub redirects the old name) and is a fork-descendant of `platisd/openai-pr-description`; both older names use the same input names.
@@ -41,7 +41,7 @@ jobs:
     # Dependabot and fork PRs get no repository secrets, so skip Dependabot.
     if: github.actor != 'dependabot[bot]'
     steps:
-      - uses: devsetgo/ai-pr-assistant@26.12.06-003
+      - uses: devsetgo/ai-pr-assistant@v26.12.06-003
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           openai_api_key: ${{ secrets.OPENAI_API_KEY }}

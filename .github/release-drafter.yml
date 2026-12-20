@@ -73,7 +73,7 @@ categories:
     when:
       labels:
         - "breaking"
-        # Applied by devsetgo/ai-pr-assistant (autofill-pr.yml).
+        # Applied by devsetgo/ai-pr-assistant (ai_pr_assistant.yml).
         - "breaking-change"
         - "Breaking Change"
   - title: "Features"
